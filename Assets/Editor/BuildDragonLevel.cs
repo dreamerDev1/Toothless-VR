@@ -5,11 +5,13 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.Splines;
 
 /// <summary>
-/// Собирает уровень полёта: северное побережье со скалами-столбами, морем, соснами,
-/// облаками, туманом и закатным небом, плюс трассу полёта для объекта Flight.
+/// Собирает уровень полёта: северное побережье со слоистыми скалами, стилизованным морем,
+/// пеной, каменной аркой, маяком, обломками корабля, соснами, облаками, чайками,
+/// туманом, закатным небом и постобработкой, плюс трассу полёта для объекта Flight.
 /// Меню: Tools → Dragon Flight → Build Level. Повторный запуск пересобирает уровень.
 /// </summary>
 public static class BuildDragonLevel
@@ -18,6 +20,7 @@ public static class BuildDragonLevel
     const string MatDir = "Assets/Environment/Materials/";
     const string RootName = "DragonLevel";
     const float FlightSpeed = 14f;   // м/с, из него считается длительность полёта
+    const float ShadowNearPath = 220f;   // тени только у объектов рядом с трассой (оптимизация)
 
     // Трасса (x, y, z): разбег по плато → пикирование в ущелье → над водой →
     // вираж вокруг скал → слалом → подъём между высокими столбами → сквозь облака → закат
@@ -42,6 +45,7 @@ public static class BuildDragonLevel
     };
 
     static readonly string[] StackModels = { "SeaStack_A", "SeaStack_B", "SeaStack_C", "SeaStack_D" };
+    static readonly string[] MatKeys = { "RockDark", "RockLight", "Wet", "Grass", "Bark", "Pine", "Cloud", "White", "Red", "Lamp", "Wood", "Foam" };
 
     [MenuItem("Tools/Dragon Flight/Build Level")]
     public static void Build()
@@ -57,6 +61,9 @@ public static class BuildDragonLevel
         var rocksRoot = Child(root, "Rocks");
         var treesRoot = Child(root, "Trees");
         var cloudsRoot = Child(root, "Clouds");
+        var propsRoot = Child(root, "Props");
+        var foamRoot = Child(root, "Foam");
+        var lifeRoot = Child(root, "Birds");
 
         // --- Море ---
         var ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
@@ -64,7 +71,11 @@ public static class BuildDragonLevel
         ocean.transform.SetParent(root.transform);
         ocean.transform.localScale = new Vector3(500, 1, 500);   // 5 x 5 км
         ocean.transform.position = new Vector3(0, 0, 500);
-        ocean.GetComponent<Renderer>().sharedMaterial = mats["Ocean"];
+        Object.DestroyImmediate(ocean.GetComponent<Collider>());
+        var oceanR = ocean.GetComponent<MeshRenderer>();
+        oceanR.sharedMaterial = mats["Ocean"];
+        oceanR.shadowCastingMode = ShadowCastingMode.Off;
+        ocean.isStatic = true;
 
         // --- Трасса ---
         var pathGo = Child(root, "FlightPath");
@@ -78,12 +89,15 @@ public static class BuildDragonLevel
 
         // --- Скалы вдоль трассы ---
         var placedStacks = new List<GameObject>();
+        GameObject cliff = null, lighthouseRock = null, wreckRock = null;
         foreach (var r in Rocks)
         {
             var go = Place(r.model, rocksRoot, new Vector3(r.x, 0, r.z), r.scale, (float)rng.NextDouble() * 360f, mats);
             if (go == null) continue;
             go.AddComponent<MeshCollider>();
-            if (r.model != "StartCliff") placedStacks.Add(go);
+            if (r.model == "StartCliff") cliff = go; else placedStacks.Add(go);
+            if (r.model == "SeaStack_C" && r.x == 165) lighthouseRock = go;
+            if (r.model == "SeaStack_B" && r.x == -20) wreckRock = go;
         }
 
         // --- Скалы на фоне: далеко от трассы ---
@@ -102,13 +116,45 @@ public static class BuildDragonLevel
         }
         Physics.SyncTransforms();
 
+        // --- Каменная арка: дракон пролетает под ней над водой ---
+        int archIdx = NearestSampleToZ(samples, 255f);
+        Vector3 archAt = samples[archIdx];
+        Vector3 tangent = samples[Mathf.Min(archIdx + 1, samples.Count - 1)] - samples[Mathf.Max(archIdx - 1, 0)];
+        tangent.y = 0f;
+        var arch = Place("StoneArch", propsRoot, new Vector3(archAt.x, 0, archAt.z), 1f, 0f, mats);
+        if (arch != null)
+        {
+            var archPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "StoneArch.fbx");
+            arch.transform.rotation = Quaternion.LookRotation(tangent.normalized, Vector3.up) * archPrefab.transform.rotation;
+        }
+
+        // --- Маяк на вершине скалы у виража, вокруг него чайки ---
+        if (lighthouseRock != null && TopOf(lighthouseRock, out var lhTop))
+        {
+            Place("Lighthouse", propsRoot, lhTop + Vector3.down, 1.6f, (float)rng.NextDouble() * 360f, mats);
+            AddFlock(lifeRoot, lhTop + Vector3.up * 30f, 9, 40f, mats);
+        }
+
+        // --- Обломки корабля у подножия скалы, в стороне от трассы ---
+        if (wreckRock != null)
+        {
+            var c = wreckRock.transform.position;
+            Vector3 away = c - samples[NearestSample(samples, c)];
+            away.y = 0f;
+            var wreck = Place("Shipwreck", propsRoot, c + away.normalized * 34f + Vector3.up * 0.3f, 1.4f, (float)rng.NextDouble() * 360f, mats);
+            if (wreck != null) wreck.transform.rotation = Quaternion.Euler(8f, 0f, 14f) * wreck.transform.rotation;   // завален на бок
+        }
+
+        // --- Чайки у края плато ---
+        AddFlock(lifeRoot, new Vector3(-30, 170, -20), 7, 30f, mats);
+
         // --- Сосны на плато (вдоль разбега оставляем коридор) ---
         for (int i = 0; i < 70; i++)
         {
             var p = new Vector3(Rand(rng, -95, 95), 400, -170 + Rand(rng, -95, 95));
             if (Mathf.Abs(p.x) < 18 && p.z > -140) continue;
             if (Physics.Raycast(p, Vector3.down, out var hit, 500f) && hit.point.y > 140f)
-                Place("PineTree", treesRoot, hit.point, Rand(rng, 0.8f, 1.6f), (float)rng.NextDouble() * 360f, mats);
+                Tree(treesRoot, hit.point, Rand(rng, 0.8f, 1.6f), rng, mats);
         }
         // --- Сосны на макушках скал ---
         foreach (var s in placedStacks)
@@ -119,9 +165,13 @@ public static class BuildDragonLevel
             {
                 var off = new Vector3(Rand(rng, -6, 6), 0, Rand(rng, -6, 6)) * s.transform.localScale.x;
                 if (Physics.Raycast(top + off, Vector3.down, out var hit, 600f) && hit.collider.gameObject == s)
-                    Place("PineTree", treesRoot, hit.point, Rand(rng, 0.7f, 1.3f) * s.transform.localScale.x, (float)rng.NextDouble() * 360f, mats);
+                    Tree(treesRoot, hit.point, Rand(rng, 0.7f, 1.3f) * s.transform.localScale.x, rng, mats);
             }
         }
+
+        // --- Пена у подножий ---
+        foreach (var s in placedStacks) FoamAround(foamRoot, s, mats);
+        if (cliff != null) FoamAround(foamRoot, cliff, mats);
 
         // --- Валуны у воды ---
         foreach (var s in placedStacks)
@@ -144,7 +194,13 @@ public static class BuildDragonLevel
             PlaceCloud(cloudsRoot, new Vector3(Rand(rng, -900, 900), Rand(rng, 270, 340), Rand(rng, -300, 1800)),
                        Rand(rng, 2.5f, 5f), rng, mats);
 
+        // --- Оптимизация: тени только у объектов рядом с трассой ---
+        foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
+            if (MinHorizontalDistance(samples, r.transform.position) > ShadowNearPath)
+                r.shadowCastingMode = ShadowCastingMode.Off;
+
         SetupAtmosphere(mats);
+        SetupPost(root);
         SetupFlight(container);
         HideGraybox();
 
@@ -162,7 +218,10 @@ public static class BuildDragonLevel
         RenderSettings.fogMode = FogMode.ExponentialSquared;
         RenderSettings.fogColor = new Color(0.70f, 0.79f, 0.88f);
         RenderSettings.fogDensity = 0.0011f;
-        RenderSettings.ambientMode = AmbientMode.Skybox;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.85f);
+        RenderSettings.ambientEquatorColor = new Color(0.62f, 0.58f, 0.55f);
+        RenderSettings.ambientGroundColor = new Color(0.20f, 0.24f, 0.28f);
 
         Light sun = null;
         foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -176,15 +235,30 @@ public static class BuildDragonLevel
         Undo.RecordObject(sun, "Sun");
         // Низкое закатное солнце впереди по курсу
         sun.transform.rotation = Quaternion.Euler(22f, 200f, 0f);
-        sun.color = new Color(1f, 0.86f, 0.70f);
-        sun.intensity = 1.4f;
+        sun.color = new Color(1f, 0.84f, 0.66f);
+        sun.intensity = 1.25f;
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
+
+        // Тени не дальше 250 м: заметно легче для VR
+        if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+        {
+            Undo.RecordObject(urp, "Shadow distance");
+            urp.shadowDistance = 250f;
+            EditorUtility.SetDirty(urp);
+        }
 
         foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
         {
             Undo.RecordObject(cam, "Camera far clip");
-            cam.farClipPlane = 3000f;
+            cam.farClipPlane = 2500f;
+            var data = cam.GetUniversalAdditionalCameraData();
+            if (data != null)
+            {
+                Undo.RecordObject(data, "Camera post");
+                data.renderPostProcessing = true;
+                data.antialiasing = AntialiasingMode.FastApproximateAntialiasing;
+            }
         }
     }
 
@@ -255,6 +329,105 @@ public static class BuildDragonLevel
         }
     }
 
+    static void SetupPost(GameObject root)
+    {
+        string path = MatDir + "DragonPost.asset";
+        AssetDatabase.DeleteAsset(path);
+        var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+        AssetDatabase.CreateAsset(profile, path);
+
+        var bloom = profile.Add<Bloom>(true);
+        bloom.threshold.Override(1.4f);
+        bloom.intensity.Override(0.2f);
+        bloom.scatter.Override(0.6f);
+        var tone = profile.Add<Tonemapping>(true);
+        tone.mode.Override(TonemappingMode.ACES);
+        var color = profile.Add<ColorAdjustments>(true);
+        color.postExposure.Override(-0.15f);
+        color.contrast.Override(10f);
+        color.saturation.Override(12f);
+        var wb = profile.Add<WhiteBalance>(true);
+        wb.temperature.Override(10f);
+        var vig = profile.Add<Vignette>(true);
+        vig.intensity.Override(0.12f);
+        vig.smoothness.Override(0.5f);
+
+        foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+
+        var go = Child(root, "PostProcessing");
+        var vol = go.AddComponent<Volume>();
+        vol.isGlobal = true;
+        vol.priority = 10f;
+        vol.sharedProfile = profile;
+    }
+
+    static void Tree(GameObject parent, Vector3 pos, float scale, System.Random rng, Dictionary<string, Material> mats)
+    {
+        var t = Place(rng.NextDouble() < 0.5 ? "PineTree" : "PineTree_B", parent, pos, scale, (float)rng.NextDouble() * 360f, mats);
+        if (t == null) return;
+        foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    static void FoamAround(GameObject parent, GameObject rock, Dictionary<string, Material> mats)
+    {
+        var b = rock.GetComponentInChildren<Renderer>().bounds;
+        float radius = Mathf.Max(b.extents.x, b.extents.z) * 0.85f;
+        var p = rock.transform.position;
+        var f = Place("FoamRing", parent, new Vector3(p.x, 0.15f, p.z), radius, UnityEngine.Random.Range(0f, 360f), mats);
+        if (f == null) return;
+        foreach (var r in f.GetComponentsInChildren<Renderer>())
+        {
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+    }
+
+    static void AddFlock(GameObject parent, Vector3 centre, int count, float radius, Dictionary<string, Material> mats)
+    {
+        var go = new GameObject("SeagullFlock");
+        go.transform.SetParent(parent.transform);
+        go.transform.position = centre;
+        var flock = go.AddComponent<SeagullFlock>();
+        var so = new SerializedObject(flock);
+        so.FindProperty("count").intValue = count;
+        so.FindProperty("radius").floatValue = radius;
+        so.FindProperty("material").objectReferenceValue = mats["Gull"];
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    static bool TopOf(GameObject rock, out Vector3 top)
+    {
+        var p = rock.transform.position;
+        if (Physics.Raycast(p + Vector3.up * 600f, Vector3.down, out var hit, 800f) && hit.collider.gameObject == rock)
+        {
+            top = hit.point;
+            return true;
+        }
+        top = p;
+        return false;
+    }
+
+    static int NearestSampleToZ(List<Vector3> samples, float z)
+    {
+        int best = 0;
+        for (int i = 1; i < samples.Count; i++)
+            if (Mathf.Abs(samples[i].z - z) < Mathf.Abs(samples[best].z - z)) best = i;
+        return best;
+    }
+
+    static int NearestSample(List<Vector3> samples, Vector3 p)
+    {
+        int best = 0; float bd = float.MaxValue;
+        for (int i = 0; i < samples.Count; i++)
+        {
+            float d = Vector2.Distance(new Vector2(samples[i].x, samples[i].z), new Vector2(p.x, p.z));
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
     static void PlaceCloud(GameObject parent, Vector3 pos, float scale, System.Random rng, Dictionary<string, Material> mats)
     {
         var c = Place("Cloud", parent, pos, scale, (float)rng.NextDouble() * 360f, mats);
@@ -276,21 +449,28 @@ public static class BuildDragonLevel
         }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.transform);
         go.transform.position = pos;
-        go.transform.rotation = Quaternion.Euler(0, yaw, 0);
-        go.transform.localScale = Vector3.one * scale;
-        go.isStatic = true;
+        // Сохраняем поворот, который Unity добавляет при импорте из Blender (оси Z-вверх → Y-вверх),
+        // иначе модели ложатся на бок
+        go.transform.rotation = Quaternion.Euler(0, yaw, 0) * prefab.transform.rotation;
+        go.transform.localScale = prefab.transform.localScale * scale;
+        foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
         foreach (var r in go.GetComponentsInChildren<Renderer>())
         {
             var shared = r.sharedMaterials;
             for (int i = 0; i < shared.Length; i++)
-            {
-                string n = shared[i] != null ? shared[i].name : "Rock";
-                foreach (var key in new[] { "Grass", "Bark", "Pine", "Cloud", "Rock" })
-                    if (n.Contains(key)) { shared[i] = mats[key]; break; }
-            }
+                shared[i] = MatFor(shared[i] != null ? shared[i].name : "RockDark", mats);
             r.sharedMaterials = shared;
         }
         return go;
+    }
+
+    static Material MatFor(string imported, Dictionary<string, Material> mats)
+    {
+        string key = imported.Split('.')[0].Replace("(Instance)", "").Trim();
+        if (key != "Ocean" && key != "Sky" && mats.TryGetValue(key, out var m)) return m;
+        foreach (var k in MatKeys)
+            if (imported.Contains(k)) return mats[k];
+        return mats["RockDark"];
     }
 
     static Dictionary<string, Material> CreateMaterials()
@@ -301,15 +481,42 @@ public static class BuildDragonLevel
         var lit = Shader.Find("Universal Render Pipeline/Lit");
         var d = new Dictionary<string, Material>
         {
-            ["Rock"] = LitMat("Env_Rock", lit, new Color(0.33f, 0.34f, 0.37f), 0.15f),
-            ["Grass"] = LitMat("Env_Grass", lit, new Color(0.26f, 0.40f, 0.21f), 0.05f),
-            ["Bark"] = LitMat("Env_Bark", lit, new Color(0.27f, 0.17f, 0.10f), 0.05f),
-            ["Pine"] = LitMat("Env_Pine", lit, new Color(0.11f, 0.26f, 0.15f), 0.05f),
-            ["Cloud"] = LitMat("Env_Cloud", lit, new Color(0.97f, 0.96f, 0.95f), 0.0f),
-            ["Ocean"] = LitMat("Env_Ocean", lit, new Color(0.05f, 0.24f, 0.38f), 0.9f),
+            ["Wet"] = LitMat("Env_Wet", lit, new Color(0.15f, 0.16f, 0.18f), 0.55f),
+            ["RockDark"] = LitMat("Env_RockDark", lit, new Color(0.30f, 0.31f, 0.34f), 0.12f),
+            ["RockLight"] = LitMat("Env_RockLight", lit, new Color(0.47f, 0.45f, 0.43f), 0.10f),
+            ["Grass"] = LitMat("Env_Grass", lit, new Color(0.33f, 0.50f, 0.24f), 0.05f),
+            ["Bark"] = LitMat("Env_Bark", lit, new Color(0.30f, 0.19f, 0.11f), 0.05f),
+            ["Pine"] = LitMat("Env_Pine", lit, new Color(0.12f, 0.30f, 0.17f), 0.05f),
+            ["Cloud"] = LitMat("Env_Cloud", lit, new Color(0.98f, 0.97f, 0.96f), 0.0f),
+            ["White"] = LitMat("Env_White", lit, new Color(0.92f, 0.91f, 0.88f), 0.2f),
+            ["Red"] = LitMat("Env_Red", lit, new Color(0.62f, 0.13f, 0.10f), 0.2f),
+            ["Lamp"] = LitMat("Env_Lamp", lit, new Color(1f, 0.85f, 0.5f), 0.6f),
+            ["Wood"] = LitMat("Env_Wood", lit, new Color(0.32f, 0.22f, 0.13f), 0.1f),
+            ["Gull"] = LitMat("Env_Gull", lit, new Color(0.93f, 0.93f, 0.92f), 0.1f),
         };
-        d["Cloud"].SetColor("_EmissionColor", new Color(0.55f, 0.55f, 0.58f));
         d["Cloud"].EnableKeyword("_EMISSION");
+        d["Cloud"].SetColor("_EmissionColor", new Color(0.3f, 0.3f, 0.33f));
+        d["Lamp"].EnableKeyword("_EMISSION");
+        d["Lamp"].SetColor("_EmissionColor", new Color(1f, 0.8f, 0.45f) * 1.6f);
+
+        // Пена: полупрозрачный unlit
+        var foam = LitMat("Env_Foam", Shader.Find("Universal Render Pipeline/Unlit"), new Color(1f, 1f, 1f, 0.55f), 0f);
+        foam.SetFloat("_Surface", 1f);
+        foam.SetFloat("_Blend", 0f);
+        foam.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+        foam.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+        foam.SetFloat("_ZWrite", 0f);
+        foam.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+        foam.SetOverrideTag("RenderType", "Transparent");
+        foam.renderQueue = (int)RenderQueue.Transparent;
+        d["Foam"] = foam;
+
+        // Вода: свой лёгкий шейдер (если вдруг не скомпилировался, обычный Lit)
+        var waterShader = Shader.Find("Dragon/StylizedWater");
+        d["Ocean"] = waterShader != null
+            ? LitMat("Env_Ocean", waterShader, Color.white, 0f, false)
+            : LitMat("Env_Ocean", lit, new Color(0.05f, 0.24f, 0.38f), 0.9f);
+        if (d["Ocean"].HasProperty("_GlintStrength")) d["Ocean"].SetFloat("_GlintStrength", 1.2f);
 
         string skyPath = MatDir + "Env_Sky.mat";
         var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
@@ -329,17 +536,19 @@ public static class BuildDragonLevel
         return d;
     }
 
-    static Material LitMat(string name, Shader shader, Color color, float smoothness)
+    static Material LitMat(string name, Shader shader, Color color, float smoothness, bool setColor = true)
     {
         string path = MatDir + name + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
-        if (m == null)
+        if (m == null || m.shader != shader)
         {
+            if (m != null) AssetDatabase.DeleteAsset(path);
             m = new Material(shader);
             AssetDatabase.CreateAsset(m, path);
         }
-        m.SetColor("_BaseColor", color);
-        m.SetFloat("_Smoothness", smoothness);
+        if (setColor && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
+        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
+        m.enableInstancing = true;
         EditorUtility.SetDirty(m);
         return m;
     }
