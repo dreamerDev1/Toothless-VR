@@ -9,21 +9,33 @@ using UnityEngine.Rendering.Universal;
 using UnityEngine.Splines;
 
 /// <summary>
-/// Собирает уровень полёта: северное побережье со слоистыми скалами, стилизованным морем,
-/// пеной, каменной аркой, маяком, обломками корабля, соснами, облаками, чайками,
-/// туманом, закатным небом и постобработкой, плюс трассу полёта для объекта Flight.
+/// Собирает уровень полёта из скачанных скал и деревьев (Assets/Environment/Imported):
+/// старт на вершине морского столба, пикирование в ущелье, облёт скал над водой, подъём между
+/// высокими столбами. Скалы сами отодвигаются от трассы, деревья ставятся на ровные вершины.
 /// Меню: Tools → Dragon Flight → Build Level. Повторный запуск пересобирает уровень.
 /// </summary>
 public static class BuildDragonLevel
 {
-    const string ModelDir = "Assets/Environment/Models/";
+    const string Imp = "Assets/Environment/Imported/";
     const string MatDir = "Assets/Environment/Materials/";
     const string RootName = "DragonLevel";
-    const float FlightSpeed = 14f;   // м/с, из него считается длительность полёта
-    const float ShadowNearPath = 220f;   // тени только у объектов рядом с трассой (оптимизация)
+    const float FlightSpeed = 14f;        // м/с, из него считается длительность полёта
+    const float Clearance = 24f;          // минимум от трассы до скал вдоль маршрута, м
+    const float ShadowNearPath = 250f;    // тени только у объектов рядом с трассой (оптимизация)
 
-    // Трасса (x, y, z): разбег по плато → пикирование в ущелье → над водой →
-    // вираж вокруг скал → слалом → подъём между высокими столбами → сквозь облака → закат
+    // Высота модели при масштабе 1 (после подготовки в Blender), м
+    static readonly Dictionary<string, float> ModelHeight = new()
+    {
+        ["SeaStack"] = 42.31f, ["BigRock"] = 33.24f, ["CliffA"] = 11.39f, ["CliffB"] = 15.64f,
+    };
+    // Половина ширины основания при масштабе 1, м
+    static readonly Dictionary<string, float> ModelRadius = new()
+    {
+        ["SeaStack"] = 11.5f, ["BigRock"] = 20f, ["CliffA"] = 12f, ["CliffB"] = 7.1f,
+    };
+
+    // Трасса (x, y, z): разгон с вершины столба → пикирование в ущелье → над водой →
+    // вираж вокруг скал → слалом → подъём между высокими столбами → к солнцу
     static readonly Vector3[] Path =
     {
         new(0,158,-110), new(0,158,-50), new(0,153,0), new(0,128,55), new(0,85,110),
@@ -32,40 +44,49 @@ public static class BuildDragonLevel
         new(-55,120,740), new(-15,160,800), new(30,195,870), new(75,212,960), new(110,214,1060),
     };
 
-    // Скалы вдоль трассы: (модель, x, z, масштаб). Проверены на зазор с трассой не меньше 20 м.
-    static readonly (string model, float x, float z, float scale)[] Rocks =
+    // Скалы вдоль маршрута: (модель, x, z, высота м, поворот). Положение — примерное:
+    // при сборке каждая скала отодвигается от трассы до зазора Clearance.
+    static readonly (string model, float x, float z, float height, float yaw)[] Course =
     {
-        ("StartCliff", 0, -170, 1.0f),
-        ("SeaStack_A", -42, 135, 1.1f), ("SeaStack_D", 44, 150, 1.0f),   // ущелье на пикировании
-        ("SeaStack_B", 90, 268, 0.9f),                                    // первый облёт
-        ("SeaStack_C", 165, 330, 1.2f), ("SeaStack_A", 95, 420, 1.3f),   // вираж
-        ("SeaStack_D", 40, 470, 1.1f), ("SeaStack_B", -20, 505, 1.0f),   // слалом
-        ("SeaStack_C", -10, 640, 1.6f), ("SeaStack_D", -120, 600, 1.4f), // подъём
-        ("SeaStack_B", -118, 778, 1.8f), ("SeaStack_A", 40, 760, 1.5f),
+        ("SeaStack", -55, 135, 130, 20), ("SeaStack", 55, 150, 115, 140),     // ущелье на пикировании
+        ("BigRock", -60, 240, 55, 120), ("BigRock", 95, 268, 70, 60),         // первые скалы у воды
+        ("CliffA", -70, 320, 60, 15),
+        ("SeaStack", 170, 335, 165, 200), ("BigRock", 100, 425, 80, 10),      // вираж
+        ("SeaStack", 45, 470, 125, 90), ("CliffB", -25, 505, 105, 30),        // слалом
+        ("CliffB", -80, 450, 95, 0), ("CliffA", 150, 520, 55, 80),
+        ("SeaStack", -10, 645, 205, 300), ("SeaStack", -125, 600, 175, 45),   // подъём
+        ("SeaStack", -120, 780, 235, 160), ("SeaStack", 45, 765, 215, 250),
+        ("CliffB", 110, 880, 150, 120), ("SeaStack", 0, 950, 190, 70),
     };
 
-    static readonly string[] StackModels = { "SeaStack_A", "SeaStack_B", "SeaStack_C", "SeaStack_D" };
-    static readonly string[] MatKeys = { "RockDark", "RockLight", "Wet", "Grass", "Bark", "Pine", "Cloud", "White", "Red", "Lamp", "Wood", "Foam" };
+    // Скалы вокруг стартового столба
+    static readonly (string model, float x, float z, float height, float yaw)[] StartGroup =
+    {
+        ("CliffB", -60, -150, 125, 10), ("CliffB", 65, -165, 115, 70), ("SeaStack", 15, -215, 140, 0),
+        ("SeaStack", -45, -245, 120, 200), ("CliffA", 70, -240, 70, 40), ("CliffA", -85, -60, 55, 100),
+        ("BigRock", 70, -80, 60, 250), ("SeaStack", -110, -190, 100, 300), ("CliffB", 120, -110, 90, 160),
+    };
+
+    static readonly string[] BackgroundModels = { "SeaStack", "SeaStack", "SeaStack", "CliffB", "CliffB", "CliffA", "BigRock" };
 
     [MenuItem("Tools/Dragon Flight/Build Level")]
     public static void Build()
     {
-        var rng = new System.Random(42);
-        var mats = CreateMaterials();
+        var rng = new System.Random(7);
 
         var old = GameObject.Find(RootName);
         if (old != null) Undo.DestroyObjectImmediate(old);
+        CleanupOldAssets();
+        ConfigureImports();
+        var mats = CreateMaterials();
 
         var root = new GameObject(RootName);
         Undo.RegisterCreatedObjectUndo(root, "Build Dragon Level");
         var rocksRoot = Child(root, "Rocks");
+        var boulderRoot = Child(root, "Boulders");
         var treesRoot = Child(root, "Trees");
-        var cloudsRoot = Child(root, "Clouds");
-        var propsRoot = Child(root, "Props");
-        var foamRoot = Child(root, "Foam");
-        var lifeRoot = Child(root, "Birds");
 
-        // --- Море ---
+        // --- Море (шейдер воды пока прежний) ---
         var ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
         ocean.name = "Ocean";
         ocean.transform.SetParent(root.transform);
@@ -83,145 +104,205 @@ public static class BuildDragonLevel
         var spline = container.Spline;
         spline.Clear();
         foreach (var p in Path) spline.Add(new BezierKnot(new float3(p.x, p.y, p.z)), TangentMode.AutoSmooth);
-
         var samples = new List<Vector3>();
-        for (int i = 0; i <= 300; i++) samples.Add((Vector3)container.EvaluatePosition(i / 300f));
+        for (int i = 0; i <= 400; i++) samples.Add((Vector3)container.EvaluatePosition(i / 400f));
 
-        // --- Скалы вдоль трассы ---
-        var placedStacks = new List<GameObject>();
-        GameObject cliff = null, lighthouseRock = null, wreckRock = null;
-        foreach (var r in Rocks)
-        {
-            var go = Place(r.model, rocksRoot, new Vector3(r.x, 0, r.z), r.scale, (float)rng.NextDouble() * 360f, mats);
-            if (go == null) continue;
-            go.AddComponent<MeshCollider>();
-            if (r.model == "StartCliff") cliff = go; else placedStacks.Add(go);
-            if (r.model == "SeaStack_C" && r.x == 165) lighthouseRock = go;
-            if (r.model == "SeaStack_B" && r.x == -20) wreckRock = go;
-        }
+        var flight = SetupFlight(container);
+        float footY = FootY(flight, Path[0].y - 2f);
 
-        // --- Скалы на фоне: далеко от трассы ---
+        var rocks = new List<(GameObject go, string model)>();
+        var occupied = new List<(Vector2 c, float r)>();
+
+        // --- Стартовый столб: вершина ровно под лапами Беззубика ---
+        float spireH = Mathf.Max(60f, footY + 2f);
+        var spire = Place("SeaStack", rocksRoot, new Vector3(Path[0].x, 0, Path[0].z), spireH / ModelHeight["SeaStack"], 35f, mats);
+        AddCollider(spire);
+        Physics.SyncTransforms();
+        var peak = TopPoint(spire);
+        spire.transform.position += new Vector3(Path[0].x - peak.x, footY - peak.y, Path[0].z - peak.z);
+        Physics.SyncTransforms();
+        rocks.Add((spire, "SeaStack"));
+        occupied.Add((XZ(spire.transform.position), ModelRadius["SeaStack"] * spire.transform.localScale.x));
+
+        // --- Скалы вокруг старта и вдоль маршрута (с отодвиганием от трассы) ---
+        foreach (var r in StartGroup) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, 20f), r.model));
+        foreach (var r in Course) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, Clearance), r.model));
+
+        // --- Скалы на фоне: далеко от трассы и не друг в друге ---
         int placed = 0, attempts = 0;
-        while (placed < 45 && attempts++ < 3000)
+        while (placed < 60 && attempts++ < 4000)
         {
-            var pos = new Vector3(Rand(rng, -700, 700), 0, Rand(rng, -400, 1600));
-            float scale = Rand(rng, 0.8f, 2.4f);
-            if (MinHorizontalDistance(samples, pos) < 70f + 25f * scale) continue;
-            if (Vector2.Distance(new Vector2(pos.x, pos.z), new Vector2(0, -170)) < 220f) continue;
-            var go = Place(StackModels[rng.Next(StackModels.Length)], rocksRoot, pos, scale, (float)rng.NextDouble() * 360f, mats);
+            string model = BackgroundModels[rng.Next(BackgroundModels.Length)];
+            float h = model switch { "CliffA" => Rand(rng, 35, 80), "BigRock" => Rand(rng, 40, 90), _ => Rand(rng, 70, 230) };
+            float scale = h / ModelHeight[model];
+            float radius = ModelRadius[model] * scale;
+            var pos = new Vector3(Rand(rng, -900, 900), 0, Rand(rng, -500, 1800));
+            if (MinHorizontalDistance(samples, pos) < 80f + radius) continue;
+            if (Overlaps(occupied, XZ(pos), radius)) continue;
+            var go = Place(model, rocksRoot, pos, scale, Rand(rng, 0, 360), mats);
             if (go == null) continue;
-            go.AddComponent<MeshCollider>();
-            placedStacks.Add(go);
+            AddCollider(go);
+            occupied.Add((XZ(pos), radius));
+            rocks.Add((go, model));
             placed++;
         }
         Physics.SyncTransforms();
 
-        // --- Каменная арка: дракон пролетает под ней над водой ---
-        int archIdx = NearestSampleToZ(samples, 255f);
-        Vector3 archAt = samples[archIdx];
-        Vector3 tangent = samples[Mathf.Min(archIdx + 1, samples.Count - 1)] - samples[Mathf.Max(archIdx - 1, 0)];
-        tangent.y = 0f;
-        var arch = Place("StoneArch", propsRoot, new Vector3(archAt.x, 0, archAt.z), 1f, 0f, mats);
-        if (arch != null)
+        // --- Валуны у подножий: часть в воде ---
+        foreach (var (go, model) in rocks)
         {
-            var archPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + "StoneArch.fbx");
-            arch.transform.rotation = Quaternion.LookRotation(tangent.normalized, Vector3.up) * archPrefab.transform.rotation;
-        }
-
-        // --- Маяк на вершине скалы у виража, вокруг него чайки ---
-        if (lighthouseRock != null && TopOf(lighthouseRock, out var lhTop))
-        {
-            Place("Lighthouse", propsRoot, lhTop + Vector3.down, 1.6f, (float)rng.NextDouble() * 360f, mats);
-            AddFlock(lifeRoot, lhTop + Vector3.up * 30f, 9, 40f, mats);
-        }
-
-        // --- Обломки корабля у подножия скалы, в стороне от трассы ---
-        if (wreckRock != null)
-        {
-            var c = wreckRock.transform.position;
-            Vector3 away = c - samples[NearestSample(samples, c)];
-            away.y = 0f;
-            var wreck = Place("Shipwreck", propsRoot, c + away.normalized * 34f + Vector3.up * 0.3f, 1.4f, (float)rng.NextDouble() * 360f, mats);
-            if (wreck != null) wreck.transform.rotation = Quaternion.Euler(8f, 0f, 14f) * wreck.transform.rotation;   // завален на бок
-        }
-
-        // --- Чайки у края плато ---
-        AddFlock(lifeRoot, new Vector3(-30, 170, -20), 7, 30f, mats);
-
-        // --- Сосны на плато (вдоль разбега оставляем коридор) ---
-        for (int i = 0; i < 70; i++)
-        {
-            var p = new Vector3(Rand(rng, -95, 95), 400, -170 + Rand(rng, -95, 95));
-            if (Mathf.Abs(p.x) < 18 && p.z > -140) continue;
-            if (Physics.Raycast(p, Vector3.down, out var hit, 500f) && hit.point.y > 140f)
-                Tree(treesRoot, hit.point, Rand(rng, 0.8f, 1.6f), rng, mats);
-        }
-        // --- Сосны на макушках скал ---
-        foreach (var s in placedStacks)
-        {
-            if (rng.NextDouble() < 0.4) continue;
-            var top = s.transform.position + Vector3.up * 400f;
-            for (int k = 0; k < 3; k++)
-            {
-                var off = new Vector3(Rand(rng, -6, 6), 0, Rand(rng, -6, 6)) * s.transform.localScale.x;
-                if (Physics.Raycast(top + off, Vector3.down, out var hit, 600f) && hit.collider.gameObject == s)
-                    Tree(treesRoot, hit.point, Rand(rng, 0.7f, 1.3f) * s.transform.localScale.x, rng, mats);
-            }
-        }
-
-        // --- Пена у подножий ---
-        foreach (var s in placedStacks) FoamAround(foamRoot, s, mats);
-        if (cliff != null) FoamAround(foamRoot, cliff, mats);
-
-        // --- Валуны у воды ---
-        foreach (var s in placedStacks)
-            for (int k = 0; k < 3; k++)
+            if (go == null) continue;
+            float baseR = ModelRadius[model] * go.transform.localScale.x;
+            int n = rng.Next(2, 5);
+            for (int k = 0; k < n; k++)
             {
                 var dir = Quaternion.Euler(0, Rand(rng, 0, 360), 0) * Vector3.forward;
-                var pos = s.transform.position + dir * 26f * s.transform.localScale.x;
-                if (MinHorizontalDistance(samples, pos) < 25f) continue;
-                Place("Boulder", rocksRoot, pos, Rand(rng, 3f, 7f), (float)rng.NextDouble() * 360f, mats);
+                var pos = go.transform.position + dir * baseR * Rand(rng, 0.9f, 1.25f);
+                pos.y = Rand(rng, -4f, -1f);
+                if (MinDistance(samples, pos) < 30f) continue;
+                var b = Place("BigRock", boulderRoot, pos, Rand(rng, 0.18f, 0.5f), Rand(rng, 0, 360), mats);
+                if (b != null) b.transform.rotation = Quaternion.Euler(Rand(rng, -15, 15), 0, Rand(rng, -15, 15)) * b.transform.rotation;
             }
-
-        // --- Облака: слой, сквозь который дракон пролетает на подъёме, и высокие облака ---
-        for (int i = 0; i < 28; i++)
-        {
-            var pos = new Vector3(Rand(rng, -300, 300), Rand(rng, 140, 185), Rand(rng, 650, 1050));
-            if (MinDistance(samples, pos) < 18f) continue;   // не втыкаться облаком прямо в камеру
-            PlaceCloud(cloudsRoot, pos, Rand(rng, 1.5f, 3f), rng, mats);
         }
-        for (int i = 0; i < 35; i++)
-            PlaceCloud(cloudsRoot, new Vector3(Rand(rng, -900, 900), Rand(rng, 270, 340), Rand(rng, -300, 1800)),
-                       Rand(rng, 2.5f, 5f), rng, mats);
 
-        // --- Оптимизация: тени только у объектов рядом с трассой ---
+        // --- Деревья на ровных вершинах скал ---
+        int trees = 0;
+        foreach (var (go, model) in rocks)
+        {
+            if (go == null) continue;
+            var b = WorldBounds(go);
+            int want = model == "SeaStack" ? 3 : 10;
+            int got = 0;
+            for (int k = 0; k < 40 && got < want; k++)
+            {
+                var from = new Vector3(Rand(rng, b.min.x, b.max.x), b.max.y + 5f, Rand(rng, b.min.z, b.max.z));
+                if (!Physics.Raycast(from, Vector3.down, out var hit, b.size.y + 10f)) continue;
+                if (!hit.collider.transform.IsChildOf(go.transform)) continue;
+                if (hit.normal.y < 0.82f || hit.point.y < b.min.y + b.size.y * 0.55f) continue;
+                if (MinDistance(samples, hit.point) < 16f) continue;
+                if (go == spire && Vector3.Distance(hit.point, Path[0]) < 12f) continue;
+                string tree = rng.NextDouble() < 0.6 ? (rng.NextDouble() < 0.5 ? "LowPolyTreeA" : "LowPolyTreeB") : "LeafyTree";
+                float s = tree == "LeafyTree" ? Rand(rng, 1.4f, 2.4f) : Rand(rng, 0.9f, 1.6f);
+                var t = Place(tree, treesRoot, hit.point + Vector3.down * 0.4f, s, Rand(rng, 0, 360), mats);
+                if (t == null) continue;
+                bool near = MinHorizontalDistance(samples, hit.point) < 120f;
+                foreach (var r in t.GetComponentsInChildren<Renderer>())
+                    r.shadowCastingMode = near ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                got++; trees++;
+            }
+        }
+
+        // --- Оптимизация: тени только рядом с трассой; коллайдеры нужны были только для сборки ---
         foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
-            if (MinHorizontalDistance(samples, r.transform.position) > ShadowNearPath)
+            if (MinHorizontalDistance(samples, r.bounds.center) - r.bounds.extents.magnitude * 0.5f > ShadowNearPath)
                 r.shadowCastingMode = ShadowCastingMode.Off;
+        foreach (var r in boulderRoot.GetComponentsInChildren<MeshRenderer>())
+            if (MinHorizontalDistance(samples, r.bounds.center) > 150f)
+                r.shadowCastingMode = ShadowCastingMode.Off;
+        foreach (var c in root.GetComponentsInChildren<MeshCollider>()) Object.DestroyImmediate(c);
 
         SetupAtmosphere(mats);
         SetupPost(root);
-        SetupFlight(container);
         HideGraybox();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = root;
-        Debug.Log($"[Dragon Flight] Уровень собран: {placedStacks.Count} скал, длина трассы {container.CalculateLength():F0} м.");
+        Debug.Log($"[Dragon Flight] Уровень собран: {rocks.Count} скал, {trees} деревьев, трасса {container.CalculateLength():F0} м.");
     }
 
     // ------------------------------------------------------------------
+
+    static GameObject PlaceCourse((string model, float x, float z, float height, float yaw) r, GameObject parent,
+                                  List<Vector3> samples, List<(Vector2 c, float r)> occupied,
+                                  Dictionary<string, Material> mats, float clearance)
+    {
+        float scale = r.height / ModelHeight[r.model];
+        var go = Place(r.model, parent, new Vector3(r.x, 0, r.z), scale, r.yaw, mats);
+        if (go == null) return null;
+        AddCollider(go);
+        PushAway(go, samples, clearance);
+        occupied.Add((XZ(go.transform.position), ModelRadius[r.model] * scale));
+        return go;
+    }
+
+    /// <summary>Отодвигает скалу от трассы, пока сферы вокруг точек трассы её не касаются.</summary>
+    static void PushAway(GameObject go, List<Vector3> samples, float clearance)
+    {
+        for (int it = 0; it < 80; it++)
+        {
+            Physics.SyncTransforms();
+            var b = WorldBounds(go);
+            int hitIdx = -1;
+            for (int i = 0; i < samples.Count && hitIdx < 0; i++)
+            {
+                if (b.SqrDistance(samples[i]) > clearance * clearance) continue;
+                foreach (var c in Physics.OverlapSphere(samples[i], clearance))
+                    if (c.transform.IsChildOf(go.transform)) { hitIdx = i; break; }
+            }
+            if (hitIdx < 0) return;
+            Vector3 away = go.transform.position - samples[hitIdx];
+            away.y = 0f;
+            if (away.sqrMagnitude < 0.01f) away = Vector3.right;
+            go.transform.position += away.normalized * 5f;
+        }
+        Debug.LogWarning($"[Dragon Flight] {go.name}: не удалось полностью отодвинуть от трассы");
+    }
+
+    static Vector3 TopPoint(GameObject go)
+    {
+        var b = WorldBounds(go);
+        Vector3 best = b.center;
+        float by = float.MinValue;
+        const int N = 40;
+        for (int i = 0; i < N; i++)
+            for (int j = 0; j < N; j++)
+            {
+                var from = new Vector3(Mathf.Lerp(b.min.x, b.max.x, (i + 0.5f) / N), b.max.y + 10f,
+                                       Mathf.Lerp(b.min.z, b.max.z, (j + 0.5f) / N));
+                if (Physics.Raycast(from, Vector3.down, out var hit, b.size.y + 20f) &&
+                    hit.collider.transform.IsChildOf(go.transform) && hit.point.y > by)
+                {
+                    by = hit.point.y;
+                    best = hit.point;
+                }
+            }
+        return best;
+    }
+
+    static float FootY(GameObject flight, float fallback)
+    {
+        if (flight == null) return fallback;
+        float min = float.MaxValue;
+        foreach (var r in flight.GetComponentsInChildren<Renderer>())
+        {
+            if (r.GetComponentInParent<Camera>() != null) continue;
+            min = Mathf.Min(min, r.bounds.min.y);
+        }
+        return min == float.MaxValue ? fallback : min;
+    }
+
+    static void AddCollider(GameObject go)
+    {
+        if (go == null) return;
+        MeshFilter pick = null;
+        foreach (var f in go.GetComponentsInChildren<MeshFilter>())
+            if (f.name.EndsWith("_LOD1")) pick = f;
+        if (pick != null) { pick.gameObject.AddComponent<MeshCollider>(); return; }
+        foreach (var f in go.GetComponentsInChildren<MeshFilter>())
+            if (!f.name.Contains("_LOD")) f.gameObject.AddComponent<MeshCollider>();
+    }
 
     static void SetupAtmosphere(Dictionary<string, Material> mats)
     {
         RenderSettings.skybox = mats["Sky"];
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.70f, 0.79f, 0.88f);
-        RenderSettings.fogDensity = 0.0011f;
+        RenderSettings.fogColor = new Color(0.66f, 0.75f, 0.84f);
+        RenderSettings.fogDensity = 0.0009f;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.62f, 0.70f, 0.85f);
-        RenderSettings.ambientEquatorColor = new Color(0.62f, 0.58f, 0.55f);
-        RenderSettings.ambientGroundColor = new Color(0.20f, 0.24f, 0.28f);
+        RenderSettings.ambientSkyColor = new Color(0.58f, 0.66f, 0.80f);
+        RenderSettings.ambientEquatorColor = new Color(0.55f, 0.55f, 0.53f);
+        RenderSettings.ambientGroundColor = new Color(0.22f, 0.24f, 0.26f);
 
         Light sun = null;
         foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -233,14 +314,13 @@ public static class BuildDragonLevel
         }
         Undo.RecordObject(sun.transform, "Sun");
         Undo.RecordObject(sun, "Sun");
-        // Низкое закатное солнце впереди по курсу
-        sun.transform.rotation = Quaternion.Euler(22f, 200f, 0f);
-        sun.color = new Color(1f, 0.84f, 0.66f);
-        sun.intensity = 1.25f;
+        // Солнце спереди-слева: скалы освещены сбоку и читаются объёмно, а не силуэтом
+        sun.transform.rotation = Quaternion.Euler(30f, 125f, 0f);
+        sun.color = new Color(1f, 0.92f, 0.80f);
+        sun.intensity = 1.3f;
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
 
-        // Тени не дальше 250 м: заметно легче для VR
         if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
         {
             Undo.RecordObject(urp, "Shadow distance");
@@ -262,13 +342,13 @@ public static class BuildDragonLevel
         }
     }
 
-    static void SetupFlight(SplineContainer container)
+    static GameObject SetupFlight(SplineContainer container)
     {
         var flight = GameObject.Find("Flight");
         if (flight == null)
         {
             Debug.LogWarning("[Dragon Flight] Объект Flight не найден: трасса создана, но дракон к ней не привязан.");
-            return;
+            return null;
         }
         var anim = flight.GetComponent<SplineAnimate>();
         if (anim == null) anim = Undo.AddComponent<SplineAnimate>(flight);
@@ -286,8 +366,6 @@ public static class BuildDragonLevel
         flight.transform.position = Path[0];
         flight.transform.rotation = Quaternion.LookRotation(Path[1] - Path[0], Vector3.up);
 
-        // Камера не должна сидеть на костях: анимация шеи начнёт её трясти.
-        // Переносим Rider прямо в Flight, сохраняя место, которое выбрала автор.
         var rider = FindDeep(flight.transform, "Rider");
         if (rider != null && rider.parent != flight.transform)
             Undo.SetTransformParent(rider, flight.transform, "Move Rider to Flight");
@@ -295,11 +373,9 @@ public static class BuildDragonLevel
         {
             Undo.RecordObject(rider, "Level rider");
             var e = rider.localEulerAngles;
-            rider.localRotation = Quaternion.Euler(e.x, e.y, 0f);   // без завала горизонта
+            rider.localRotation = Quaternion.Euler(e.x, e.y, 0f);
         }
 
-        // Камера: переносим в Flight (с сохранением места над шеей) и смотрим строго по курсу.
-        // На костях модели её оси повёрнуты, отсюда и были кувырки горизонта.
         var cam = Camera.main != null ? Camera.main : Object.FindFirstObjectByType<Camera>();
         if (cam != null && cam.transform.IsChildOf(flight.transform))
         {
@@ -307,10 +383,9 @@ public static class BuildDragonLevel
             if (ct.parent != flight.transform && (rider == null || ct.parent != rider))
                 Undo.SetTransformParent(ct, flight.transform, "Move camera to Flight");
             Undo.RecordObject(ct, "Level camera");
-            ct.rotation = flight.transform.rotation * Quaternion.Euler(6f, 0f, 0f);   // чуть вниз, чтобы видеть шею
+            ct.rotation = flight.transform.rotation * Quaternion.Euler(6f, 0f, 0f);
         }
-
-
+        return flight;
     }
 
     /// <summary>Выключает (не удаляет) грейбокс: кубы, плоскость и старую трассу.</summary>
@@ -329,6 +404,7 @@ public static class BuildDragonLevel
         }
     }
 
+    /// <summary>Постобработка без свечения: только мягкий тонмаппинг и немного цвета.</summary>
     static void SetupPost(GameObject root)
     {
         string path = MatDir + "DragonPost.asset";
@@ -336,20 +412,16 @@ public static class BuildDragonLevel
         var profile = ScriptableObject.CreateInstance<VolumeProfile>();
         AssetDatabase.CreateAsset(profile, path);
 
-        var bloom = profile.Add<Bloom>(true);
-        bloom.threshold.Override(1.4f);
-        bloom.intensity.Override(0.2f);
-        bloom.scatter.Override(0.6f);
         var tone = profile.Add<Tonemapping>(true);
-        tone.mode.Override(TonemappingMode.ACES);
+        tone.mode.Override(TonemappingMode.Neutral);
         var color = profile.Add<ColorAdjustments>(true);
-        color.postExposure.Override(-0.15f);
-        color.contrast.Override(10f);
-        color.saturation.Override(12f);
+        color.postExposure.Override(0.1f);
+        color.contrast.Override(8f);
+        color.saturation.Override(6f);
         var wb = profile.Add<WhiteBalance>(true);
-        wb.temperature.Override(10f);
+        wb.temperature.Override(5f);
         var vig = profile.Add<Vignette>(true);
-        vig.intensity.Override(0.12f);
+        vig.intensity.Override(0.15f);
         vig.smoothness.Override(0.5f);
 
         foreach (var c in profile.components) AssetDatabase.AddObjectToAsset(c, profile);
@@ -363,160 +435,127 @@ public static class BuildDragonLevel
         vol.sharedProfile = profile;
     }
 
-    static void Tree(GameObject parent, Vector3 pos, float scale, System.Random rng, Dictionary<string, Material> mats)
-    {
-        var t = Place(rng.NextDouble() < 0.5 ? "PineTree" : "PineTree_B", parent, pos, scale, (float)rng.NextDouble() * 360f, mats);
-        if (t == null) return;
-        foreach (var r in t.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
-    }
-
-    static void FoamAround(GameObject parent, GameObject rock, Dictionary<string, Material> mats)
-    {
-        var b = rock.GetComponentInChildren<Renderer>().bounds;
-        float radius = Mathf.Max(b.extents.x, b.extents.z) * 0.85f;
-        var p = rock.transform.position;
-        var f = Place("FoamRing", parent, new Vector3(p.x, 0.15f, p.z), radius, UnityEngine.Random.Range(0f, 360f), mats);
-        if (f == null) return;
-        foreach (var r in f.GetComponentsInChildren<Renderer>())
-        {
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-        }
-    }
-
-    static void AddFlock(GameObject parent, Vector3 centre, int count, float radius, Dictionary<string, Material> mats)
-    {
-        var go = new GameObject("SeagullFlock");
-        go.transform.SetParent(parent.transform);
-        go.transform.position = centre;
-        var flock = go.AddComponent<SeagullFlock>();
-        var so = new SerializedObject(flock);
-        so.FindProperty("count").intValue = count;
-        so.FindProperty("radius").floatValue = radius;
-        so.FindProperty("material").objectReferenceValue = mats["Gull"];
-        so.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    static bool TopOf(GameObject rock, out Vector3 top)
-    {
-        var p = rock.transform.position;
-        if (Physics.Raycast(p + Vector3.up * 600f, Vector3.down, out var hit, 800f) && hit.collider.gameObject == rock)
-        {
-            top = hit.point;
-            return true;
-        }
-        top = p;
-        return false;
-    }
-
-    static int NearestSampleToZ(List<Vector3> samples, float z)
-    {
-        int best = 0;
-        for (int i = 1; i < samples.Count; i++)
-            if (Mathf.Abs(samples[i].z - z) < Mathf.Abs(samples[best].z - z)) best = i;
-        return best;
-    }
-
-    static int NearestSample(List<Vector3> samples, Vector3 p)
-    {
-        int best = 0; float bd = float.MaxValue;
-        for (int i = 0; i < samples.Count; i++)
-        {
-            float d = Vector2.Distance(new Vector2(samples[i].x, samples[i].z), new Vector2(p.x, p.z));
-            if (d < bd) { bd = d; best = i; }
-        }
-        return best;
-    }
-
-    static void PlaceCloud(GameObject parent, Vector3 pos, float scale, System.Random rng, Dictionary<string, Material> mats)
-    {
-        var c = Place("Cloud", parent, pos, scale, (float)rng.NextDouble() * 360f, mats);
-        if (c == null) return;
-        foreach (var r in c.GetComponentsInChildren<Renderer>())
-        {
-            r.shadowCastingMode = ShadowCastingMode.Off;
-            r.receiveShadows = false;
-        }
-    }
-
     static GameObject Place(string model, GameObject parent, Vector3 pos, float scale, float yaw, Dictionary<string, Material> mats)
     {
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ModelDir + model + ".fbx");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Imp + "Models/" + model + ".fbx");
         if (prefab == null)
         {
-            Debug.LogError($"[Dragon Flight] Нет модели {ModelDir}{model}.fbx");
+            Debug.LogError($"[Dragon Flight] Нет модели {Imp}Models/{model}.fbx");
             return null;
         }
         var go = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent.transform);
         go.transform.position = pos;
-        // Сохраняем поворот, который Unity добавляет при импорте из Blender (оси Z-вверх → Y-вверх),
-        // иначе модели ложатся на бок
         go.transform.rotation = Quaternion.Euler(0, yaw, 0) * prefab.transform.rotation;
         go.transform.localScale = prefab.transform.localScale * scale;
         foreach (var t in go.GetComponentsInChildren<Transform>()) t.gameObject.isStatic = true;
         foreach (var r in go.GetComponentsInChildren<Renderer>())
         {
+            var m = MatFor(r.name, mats);
             var shared = r.sharedMaterials;
-            for (int i = 0; i < shared.Length; i++)
-                shared[i] = MatFor(shared[i] != null ? shared[i].name : "RockDark", mats);
+            for (int i = 0; i < shared.Length; i++) shared[i] = m;
             r.sharedMaterials = shared;
+        }
+        // Переходы LOD: вблизи полная сетка, издалека упрощённая
+        var lg = go.GetComponent<LODGroup>();
+        if (lg != null)
+        {
+            var lods = lg.GetLODs();
+            float[] h = { 0.50f, 0.15f, 0.004f };
+            for (int i = 0; i < lods.Length; i++) lods[i].screenRelativeTransitionHeight = h[Mathf.Min(i, 2)];
+            lg.SetLODs(lods);
+        }
+        else
+        {
+            // Без готовых LOD: просто не рисуем объект, когда он совсем маленький на экране
+            lg = go.AddComponent<LODGroup>();
+            float cull = model.Contains("Tree") ? 0.025f : 0.003f;
+            lg.SetLODs(new[] { new LOD(cull, go.GetComponentsInChildren<Renderer>()) });
+            lg.RecalculateBounds();
         }
         return go;
     }
 
-    static Material MatFor(string imported, Dictionary<string, Material> mats)
+    static Material MatFor(string rendererName, Dictionary<string, Material> mats)
     {
-        string key = imported.Split('.')[0].Replace("(Instance)", "").Trim();
-        if (key != "Ocean" && key != "Sky" && mats.TryGetValue(key, out var m)) return m;
-        foreach (var k in MatKeys)
-            if (imported.Contains(k)) return mats[k];
-        return mats["RockDark"];
+        foreach (var key in new[] { "SeaStack", "BigRock", "CliffA", "CliffB", "LowPolyTree" })
+            if (rendererName.StartsWith(key)) return mats[key];
+        if (rendererName.StartsWith("Trunk")) return mats["Bark"];
+        if (rendererName.StartsWith("Leaves")) return mats["Leaves"];
+        return mats["SeaStack"];
+    }
+
+    // ---------- Импорт и материалы ----------
+
+    /// <summary>Убирает самодельные модели, птиц и лишние материалы прошлой версии (в корзину).</summary>
+    static void CleanupOldAssets()
+    {
+        string[] trash =
+        {
+            "Assets/Environment/Models", "Assets/Scripts/SeagullFlock.cs",
+            MatDir + "Env_Gull.mat", MatDir + "Env_Cloud.mat", MatDir + "Env_Lamp.mat", MatDir + "Env_Red.mat",
+            MatDir + "Env_White.mat", MatDir + "Env_Wood.mat", MatDir + "Env_Foam.mat", MatDir + "Env_Pine.mat",
+            MatDir + "Env_Grass.mat", MatDir + "Env_Bark.mat", MatDir + "Env_RockDark.mat", MatDir + "Env_RockLight.mat",
+            MatDir + "Env_Wet.mat", MatDir + "Env_Rock.mat",
+        };
+        foreach (var p in trash)
+            if (AssetDatabase.IsValidFolder(p) || AssetDatabase.LoadMainAssetAtPath(p) != null)
+                AssetDatabase.MoveAssetToTrash(p);
+    }
+
+    static void ConfigureImports()
+    {
+        AssetDatabase.Refresh();
+        foreach (var guid in AssetDatabase.FindAssets("t:Texture2D", new[] { Imp + "Textures" }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(guid);
+            if (AssetImporter.GetAtPath(p) is not TextureImporter ti) continue;
+            bool normal = p.Contains("_Normal"), ao = p.Contains("_AO");
+            bool cutout = p.Contains("Leaves_Albedo") || p.Contains("LowPolyTree");
+            var type = normal ? TextureImporterType.NormalMap : TextureImporterType.Default;
+            bool srgb = !(normal || ao);
+            if (ti.textureType == type && ti.sRGBTexture == srgb && ti.alphaIsTransparency == cutout &&
+                ti.anisoLevel == 4 && ti.maxTextureSize == 2048) continue;
+            ti.textureType = type;
+            ti.sRGBTexture = srgb;
+            ti.alphaIsTransparency = cutout;
+            ti.mipmapEnabled = true;
+            ti.anisoLevel = 4;
+            ti.maxTextureSize = 2048;
+            ti.textureCompression = TextureImporterCompression.Compressed;
+            ti.SaveAndReimport();
+        }
+        foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Imp + "Models" }))
+        {
+            string p = AssetDatabase.GUIDToAssetPath(guid);
+            if (AssetImporter.GetAtPath(p) is not ModelImporter mi) continue;
+            if (mi.materialImportMode == ModelImporterMaterialImportMode.None && !mi.importAnimation) continue;
+            mi.materialImportMode = ModelImporterMaterialImportMode.None;
+            mi.importCameras = false;
+            mi.importLights = false;
+            mi.importAnimation = false;
+            mi.animationType = ModelImporterAnimationType.None;
+            mi.SaveAndReimport();
+        }
     }
 
     static Dictionary<string, Material> CreateMaterials()
     {
-        if (!AssetDatabase.IsValidFolder("Assets/Environment")) AssetDatabase.CreateFolder("Assets", "Environment");
         if (!AssetDatabase.IsValidFolder("Assets/Environment/Materials")) AssetDatabase.CreateFolder("Assets/Environment", "Materials");
-
         var lit = Shader.Find("Universal Render Pipeline/Lit");
         var d = new Dictionary<string, Material>
         {
-            ["Wet"] = LitMat("Env_Wet", lit, new Color(0.15f, 0.16f, 0.18f), 0.55f),
-            ["RockDark"] = LitMat("Env_RockDark", lit, new Color(0.30f, 0.31f, 0.34f), 0.12f),
-            ["RockLight"] = LitMat("Env_RockLight", lit, new Color(0.47f, 0.45f, 0.43f), 0.10f),
-            ["Grass"] = LitMat("Env_Grass", lit, new Color(0.33f, 0.50f, 0.24f), 0.05f),
-            ["Bark"] = LitMat("Env_Bark", lit, new Color(0.30f, 0.19f, 0.11f), 0.05f),
-            ["Pine"] = LitMat("Env_Pine", lit, new Color(0.12f, 0.30f, 0.17f), 0.05f),
-            ["Cloud"] = LitMat("Env_Cloud", lit, new Color(0.98f, 0.97f, 0.96f), 0.0f),
-            ["White"] = LitMat("Env_White", lit, new Color(0.92f, 0.91f, 0.88f), 0.2f),
-            ["Red"] = LitMat("Env_Red", lit, new Color(0.62f, 0.13f, 0.10f), 0.2f),
-            ["Lamp"] = LitMat("Env_Lamp", lit, new Color(1f, 0.85f, 0.5f), 0.6f),
-            ["Wood"] = LitMat("Env_Wood", lit, new Color(0.32f, 0.22f, 0.13f), 0.1f),
-            ["Gull"] = LitMat("Env_Gull", lit, new Color(0.93f, 0.93f, 0.92f), 0.1f),
+            ["SeaStack"] = RockMat("Rock_SeaStack", lit, "SeaStack", true, new Color(1f, 0.98f, 0.95f)),
+            ["BigRock"] = RockMat("Rock_BigRock", lit, "BigRock", true, Color.white),
+            ["CliffA"] = RockMat("Rock_CliffA", lit, "CliffA", false, Color.white),
+            ["CliffB"] = RockMat("Rock_CliffB", lit, "CliffB", false, Color.white),
+            ["Bark"] = TexMat("Tree_Bark", lit, "Bark_Albedo", "Bark_Normal", false),
+            ["Leaves"] = TexMat("Tree_Leaves", lit, "Leaves_Albedo", "Leaves_Normal", true),
+            ["LowPolyTree"] = TexMat("Tree_LowPoly", lit, "LowPolyTree", null, true),
         };
-        d["Cloud"].EnableKeyword("_EMISSION");
-        d["Cloud"].SetColor("_EmissionColor", new Color(0.3f, 0.3f, 0.33f));
-        d["Lamp"].EnableKeyword("_EMISSION");
-        d["Lamp"].SetColor("_EmissionColor", new Color(1f, 0.8f, 0.45f) * 1.6f);
 
-        // Пена: полупрозрачный unlit
-        var foam = LitMat("Env_Foam", Shader.Find("Universal Render Pipeline/Unlit"), new Color(1f, 1f, 1f, 0.55f), 0f);
-        foam.SetFloat("_Surface", 1f);
-        foam.SetFloat("_Blend", 0f);
-        foam.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-        foam.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-        foam.SetFloat("_ZWrite", 0f);
-        foam.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-        foam.SetOverrideTag("RenderType", "Transparent");
-        foam.renderQueue = (int)RenderQueue.Transparent;
-        d["Foam"] = foam;
-
-        // Вода: свой лёгкий шейдер (если вдруг не скомпилировался, обычный Lit)
         var waterShader = Shader.Find("Dragon/StylizedWater");
-        d["Ocean"] = waterShader != null
-            ? LitMat("Env_Ocean", waterShader, Color.white, 0f, false)
-            : LitMat("Env_Ocean", lit, new Color(0.05f, 0.24f, 0.38f), 0.9f);
-        if (d["Ocean"].HasProperty("_GlintStrength")) d["Ocean"].SetFloat("_GlintStrength", 1.2f);
+        d["Ocean"] = waterShader != null ? LoadOrCreate("Env_Ocean", waterShader) : LoadOrCreate("Env_Ocean", lit);
+        if (d["Ocean"].HasProperty("_GlintStrength")) d["Ocean"].SetFloat("_GlintStrength", 0.6f);
 
         string skyPath = MatDir + "Env_Sky.mat";
         var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
@@ -525,18 +564,75 @@ public static class BuildDragonLevel
             sky = new Material(Shader.Find("Skybox/Procedural"));
             AssetDatabase.CreateAsset(sky, skyPath);
         }
-        sky.SetFloat("_SunSize", 0.05f);
-        sky.SetFloat("_AtmosphereThickness", 0.85f);
-        sky.SetColor("_SkyTint", new Color(0.42f, 0.58f, 0.85f));
-        sky.SetColor("_GroundColor", new Color(0.25f, 0.30f, 0.35f));
-        sky.SetFloat("_Exposure", 1.0f);
+        // Небо без зелёной полосы у горизонта; низ неба в цвет тумана, чтобы за краем моря не было тёмной линии
+        sky.SetFloat("_SunSize", 0.04f);
+        sky.SetFloat("_SunSizeConvergence", 6f);
+        sky.SetFloat("_AtmosphereThickness", 0.75f);
+        sky.SetColor("_SkyTint", new Color(0.50f, 0.52f, 0.56f));
+        sky.SetColor("_GroundColor", new Color(0.66f, 0.75f, 0.84f));
+        sky.SetFloat("_Exposure", 1.1f);
         d["Sky"] = sky;
 
         AssetDatabase.SaveAssets();
         return d;
     }
 
-    static Material LitMat(string name, Shader shader, Color color, float smoothness, bool setColor = true)
+    static Texture2D Tex(string name) =>
+        name == null ? null : AssetDatabase.LoadAssetAtPath<Texture2D>(Imp + "Textures/" + name + ".png");
+
+    static Material RockMat(string name, Shader lit, string prefix, bool hasAO, Color tint)
+    {
+        var m = TexMat(name, lit, prefix + "_Albedo", prefix + "_Normal", false);
+        m.SetColor("_BaseColor", tint);
+        m.SetFloat("_Smoothness", 0.12f);
+        if (hasAO && Tex(prefix + "_AO") is { } ao)
+        {
+            m.SetTexture("_OcclusionMap", ao);
+            m.SetFloat("_OcclusionStrength", 1f);
+            m.EnableKeyword("_OCCLUSIONMAP");
+        }
+        // Мелкая детализация вблизи: та же карта нормалей, повторённая много раз.
+        // Скалы растянуты в 3–6 раз, без этого вблизи они выглядят мыльными.
+        if (Tex(prefix + "_Normal") is { } n)
+        {
+            m.SetTexture("_DetailNormalMap", n);
+            m.SetFloat("_DetailNormalMapScale", 0.6f);
+            m.SetTextureScale("_DetailAlbedoMap", new Vector2(6f, 6f));
+            m.SetTextureScale("_DetailNormalMap", new Vector2(6f, 6f));
+            m.EnableKeyword("_DETAIL_MULX2");
+        }
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material TexMat(string name, Shader lit, string albedo, string normal, bool cutout)
+    {
+        var m = LoadOrCreate(name, lit);
+        m.SetColor("_BaseColor", Color.white);
+        m.SetTexture("_BaseMap", Tex(albedo));
+        m.SetFloat("_Smoothness", 0.08f);
+        m.SetFloat("_Metallic", 0f);
+        if (Tex(normal) is { } n)
+        {
+            m.SetTexture("_BumpMap", n);
+            m.SetFloat("_BumpScale", 1f);
+            m.EnableKeyword("_NORMALMAP");
+        }
+        if (cutout)
+        {
+            m.SetFloat("_AlphaClip", 1f);
+            m.SetFloat("_Cutoff", 0.45f);
+            m.EnableKeyword("_ALPHATEST_ON");
+            m.SetFloat("_Cull", 0f);   // листья видны с обеих сторон
+            m.SetOverrideTag("RenderType", "TransparentCutout");
+            m.renderQueue = (int)RenderQueue.AlphaTest;
+        }
+        m.enableInstancing = true;
+        EditorUtility.SetDirty(m);
+        return m;
+    }
+
+    static Material LoadOrCreate(string name, Shader shader)
     {
         string path = MatDir + name + ".mat";
         var m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -546,11 +642,27 @@ public static class BuildDragonLevel
             m = new Material(shader);
             AssetDatabase.CreateAsset(m, path);
         }
-        if (setColor && m.HasProperty("_BaseColor")) m.SetColor("_BaseColor", color);
-        if (m.HasProperty("_Smoothness")) m.SetFloat("_Smoothness", smoothness);
         m.enableInstancing = true;
-        EditorUtility.SetDirty(m);
         return m;
+    }
+
+    // ---------- Утилиты ----------
+
+    static Bounds WorldBounds(GameObject go)
+    {
+        var rs = go.GetComponentsInChildren<Renderer>();
+        var b = rs[0].bounds;
+        foreach (var r in rs) b.Encapsulate(r.bounds);
+        return b;
+    }
+
+    static Vector2 XZ(Vector3 p) => new(p.x, p.z);
+
+    static bool Overlaps(List<(Vector2 c, float r)> occupied, Vector2 c, float r)
+    {
+        foreach (var o in occupied)
+            if (Vector2.Distance(o.c, c) < (o.r + r) * 0.85f) return true;
+        return false;
     }
 
     static Transform FindDeep(Transform t, string name)

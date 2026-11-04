@@ -27,7 +27,7 @@ Material:
     m_Floats:
     - _FarDistance: 450
     - _GlintSharpness: 350
-    - _GlintStrength: 1.2
+    - _GlintStrength: 0.6
     - _WaveScale: 0.04
     - _WaveSpeed: 0.7
     - _WaveStrength: 0.3
