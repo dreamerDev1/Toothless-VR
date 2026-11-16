@@ -8,7 +8,7 @@ Material:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Env_Ocean
-  m_Shader: {fileID: 4800000, guid: 2fde6ce188fd2d942bac12ca9c378773, type: 3}
+  m_Shader: {fileID: 4800000, guid: 0e91af167a020b149b1796dc8cc4b5bc, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
@@ -22,18 +22,39 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _FoamTex:
+        m_Texture: {fileID: 2800000, guid: 91c8239c375bc1b4bb803bba1003a866, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 38cd483c3e3994c4e92559103d65f3d1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _FarDistance: 450
-    - _GlintSharpness: 350
-    - _GlintStrength: 0.6
-    - _WaveScale: 0.04
-    - _WaveSpeed: 0.7
-    - _WaveStrength: 0.3
+    - _Clarity: 5
+    - _CrestFoam: 1.6
+    - _CrestFoamThreshold: 0.12
+    - _DisplaceFade: 700
+    - _EdgeFoam: 1
+    - _EdgeFoamDistance: 3
+    - _FoamTiling: 9
+    - _NormalScale: 0.35
+    - _NormalSpeed: 0.8
+    - _NormalTiling: 22
+    - _ReflectionStrength: 0.85
+    - _RefractionStrength: 0.025
+    - _Smoothness: 0.86
+    - _SpecularStrength: 0.8
+    - _WaveSpeed: 1
     m_Colors:
-    - _FarColor: {r: 0.03, g: 0.16999996, b: 0.29999998, a: 1}
-    - _NearColor: {r: 0.079999976, g: 0.35999998, b: 0.47999996, a: 1}
-    - _SkyColor: {r: 0.62, g: 0.74, b: 0.86, a: 1}
+    - _DeepColor: {r: 0.015, g: 0.10999996, b: 0.18999997, a: 1}
+    - _FoamColor: {r: 0.94, g: 0.96999997, b: 1, a: 1}
+    - _ShallowColor: {r: 0.11999995, g: 0.5, b: 0.52, a: 1}
+    - _WaveA: {r: 1, g: 0.25, b: 0.13, a: 72}
+    - _WaveB: {r: 0.55, g: 0.9, b: 0.14, a: 39}
+    - _WaveC: {r: -0.35, g: 1, b: 0.12, a: 22}
+    - _WaveD: {r: 0.9, g: -0.55, b: 0.08, a: 13}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

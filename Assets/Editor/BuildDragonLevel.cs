@@ -18,6 +18,7 @@ public static class BuildDragonLevel
 {
     const string Imp = "Assets/Environment/Imported/";
     const string MatDir = "Assets/Environment/Materials/";
+    const string WaterTexDir = "Assets/Environment/Textures/";
     const string RootName = "DragonLevel";
     const float FlightSpeed = 14f;        // м/с, из него считается длительность полёта
     const float Clearance = 24f;          // минимум от трассы до скал вдоль маршрута, м
@@ -86,17 +87,14 @@ public static class BuildDragonLevel
         var boulderRoot = Child(root, "Boulders");
         var treesRoot = Child(root, "Trees");
 
-        // --- Море (шейдер воды пока прежний) ---
-        var ocean = GameObject.CreatePrimitive(PrimitiveType.Plane);
-        ocean.name = "Ocean";
+        // --- Море: волны Герстнера на сетке, которая едет за камерой ---
+        var ocean = new GameObject("Ocean", typeof(MeshFilter), typeof(MeshRenderer), typeof(GerstnerOcean));
         ocean.transform.SetParent(root.transform);
-        ocean.transform.localScale = new Vector3(500, 1, 500);   // 5 x 5 км
-        ocean.transform.position = new Vector3(0, 0, 500);
-        Object.DestroyImmediate(ocean.GetComponent<Collider>());
+        ocean.transform.position = Vector3.zero;
         var oceanR = ocean.GetComponent<MeshRenderer>();
         oceanR.sharedMaterial = mats["Ocean"];
         oceanR.shadowCastingMode = ShadowCastingMode.Off;
-        ocean.isStatic = true;
+        oceanR.receiveShadows = false;
 
         // --- Трасса ---
         var pathGo = Child(root, "FlightPath");
@@ -325,7 +323,30 @@ public static class BuildDragonLevel
         {
             Undo.RecordObject(urp, "Shadow distance");
             urp.shadowDistance = 250f;
+            // Воде нужны глубина сцены (цвет по глубине, пена у камней) и копия сцены (преломление)
+            urp.supportsCameraDepthTexture = true;
+            urp.supportsCameraOpaqueTexture = true;
+            var so = new SerializedObject(urp);
+            var down = so.FindProperty("m_OpaqueDownsampling");
+            if (down != null) down.intValue = 1;   // копия сцены для преломления в половинном разрешении
+            so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(urp);
+
+            // Глубину берём копией после непрозрачных объектов, без отдельного прохода всей сцены:
+            // иначе URP рисует все скалы дважды
+            var list = so.FindProperty("m_RendererDataList");
+            for (int i = 0; list != null && i < list.arraySize; i++)
+            {
+                var rd = list.GetArrayElementAtIndex(i).objectReferenceValue;
+                if (rd == null) continue;
+                var rso = new SerializedObject(rd);
+                var priming = rso.FindProperty("m_DepthPrimingMode");
+                if (priming != null) priming.intValue = 0;    // Disabled
+                var copy = rso.FindProperty("m_CopyDepthMode");
+                if (copy != null) copy.intValue = 0;          // After Opaques
+                rso.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(rd);
+            }
         }
 
         foreach (var cam in Object.FindObjectsByType<Camera>(FindObjectsSortMode.None))
@@ -496,6 +517,7 @@ public static class BuildDragonLevel
             MatDir + "Env_White.mat", MatDir + "Env_Wood.mat", MatDir + "Env_Foam.mat", MatDir + "Env_Pine.mat",
             MatDir + "Env_Grass.mat", MatDir + "Env_Bark.mat", MatDir + "Env_RockDark.mat", MatDir + "Env_RockLight.mat",
             MatDir + "Env_Wet.mat", MatDir + "Env_Rock.mat",
+            "Assets/Environment/Shaders/StylizedWater.shader",
         };
         foreach (var p in trash)
             if (AssetDatabase.IsValidFolder(p) || AssetDatabase.LoadMainAssetAtPath(p) != null)
@@ -523,6 +545,18 @@ public static class BuildDragonLevel
             ti.maxTextureSize = 2048;
             ti.textureCompression = TextureImporterCompression.Compressed;
             ti.SaveAndReimport();
+        }
+        if (AssetImporter.GetAtPath(WaterTexDir + "Water_Normal.png") is TextureImporter wn &&
+            wn.textureType != TextureImporterType.NormalMap)
+        {
+            wn.textureType = TextureImporterType.NormalMap;
+            wn.anisoLevel = 8;
+            wn.SaveAndReimport();
+        }
+        if (AssetImporter.GetAtPath(WaterTexDir + "Water_Foam.png") is TextureImporter wf && wf.sRGBTexture)
+        {
+            wf.sRGBTexture = false;
+            wf.SaveAndReimport();
         }
         foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Imp + "Models" }))
         {
@@ -553,9 +587,19 @@ public static class BuildDragonLevel
             ["LowPolyTree"] = TexMat("Tree_LowPoly", lit, "LowPolyTree", null, true),
         };
 
-        var waterShader = Shader.Find("Dragon/StylizedWater");
-        d["Ocean"] = waterShader != null ? LoadOrCreate("Env_Ocean", waterShader) : LoadOrCreate("Env_Ocean", lit);
-        if (d["Ocean"].HasProperty("_GlintStrength")) d["Ocean"].SetFloat("_GlintStrength", 0.6f);
+        var waterShader = Shader.Find("Dragon/GerstnerWater");
+        if (waterShader == null) Debug.LogError("[Dragon Flight] Шейдер Dragon/GerstnerWater не найден или не скомпилировался");
+        d["Ocean"] = LoadOrCreate("Env_Ocean", waterShader != null ? waterShader : lit);
+        var waterNormal = AssetDatabase.LoadAssetAtPath<Texture2D>(WaterTexDir + "Water_Normal.png");
+        var waterFoam = AssetDatabase.LoadAssetAtPath<Texture2D>(WaterTexDir + "Water_Foam.png");
+        if (d["Ocean"].HasProperty("_NormalMap")) d["Ocean"].SetTexture("_NormalMap", waterNormal);
+        if (d["Ocean"].HasProperty("_FoamTex")) d["Ocean"].SetTexture("_FoamTex", waterFoam);
+        // Мягче рябь и блик: в шлеме мелкие белые искры мерцают
+        if (d["Ocean"].HasProperty("_NormalScale")) d["Ocean"].SetFloat("_NormalScale", 0.35f);
+        if (d["Ocean"].HasProperty("_NormalTiling")) d["Ocean"].SetFloat("_NormalTiling", 22f);
+        if (d["Ocean"].HasProperty("_SpecularStrength")) d["Ocean"].SetFloat("_SpecularStrength", 0.8f);
+        if (d["Ocean"].HasProperty("_Smoothness")) d["Ocean"].SetFloat("_Smoothness", 0.86f);
+        EditorUtility.SetDirty(d["Ocean"]);
 
         string skyPath = MatDir + "Env_Sky.mat";
         var sky = AssetDatabase.LoadAssetAtPath<Material>(skyPath);
