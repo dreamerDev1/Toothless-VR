@@ -201,6 +201,7 @@ public static class BuildDragonLevel
 
         SetupAtmosphere(mats);
         SetupPost(root);
+        SetupCapsule(root, flight);
         HideGraybox();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
@@ -401,12 +402,44 @@ public static class BuildDragonLevel
         if (cam != null && cam.transform.IsChildOf(flight.transform))
         {
             var ct = cam.transform;
-            if (ct.parent != flight.transform && (rider == null || ct.parent != rider))
-                Undo.SetTransformParent(ct, flight.transform, "Move camera to Flight");
-            Undo.RecordObject(ct, "Level camera");
-            ct.rotation = flight.transform.rotation * Quaternion.Euler(6f, 0f, 0f);
+            // VR: камера лежит в «седле» CameraOffset, шлем двигает её относительно седла.
+            // Седло создаётся один раз там, где стояла камера; потом его положение не трогаем,
+            // чтобы подобранная посадка не сбрасывалась при пересборке уровня.
+            var seat = FindDeep(flight.transform, "CameraOffset");
+            if (seat == null)
+            {
+                var seatGo = new GameObject("CameraOffset");
+                Undo.RegisterCreatedObjectUndo(seatGo, "Create seat");
+                seat = seatGo.transform;
+                seat.SetParent(ct.parent != null && ct.IsChildOf(flight.transform) ? ct.parent : flight.transform, false);
+                seat.position = ct.position;
+                seat.rotation = flight.transform.rotation;   // ровно по полёту, без наклона
+            }
+            if (ct.parent != seat) Undo.SetTransformParent(ct, seat, "Camera into seat");
+            Undo.RecordObject(ct, "Camera pose");
+            ct.localPosition = Vector3.zero;
+            ct.localRotation = Quaternion.identity;
+            Undo.RecordObject(cam, "Camera near clip");
+            cam.nearClipPlane = 0.05f;
+            if (cam.GetComponent<VRHeadTracking>() == null) Undo.AddComponent<VRHeadTracking>(cam.gameObject);
         }
         return flight;
+    }
+
+    /// <summary>Капсула FutuRift: наклоны по полёту дракона, в конце трассы возврат в ноль.</summary>
+    static void SetupCapsule(GameObject root, GameObject flight)
+    {
+        if (flight == null) return;
+        var go = Child(root, "CapsuleMotion");
+        var motion = go.AddComponent<DragonFlightMotion>();
+        var so = new SerializedObject(motion);
+        so.FindProperty("flight").objectReferenceValue = flight.transform;
+        so.FindProperty("splineAnimate").objectReferenceValue = flight.GetComponent<SplineAnimate>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+
+        // Старый SimpleController из плагина не нужен: он слал бы на капсулу сырые углы дракона
+        foreach (var sc in Object.FindObjectsByType<Futurift.SimpleController>(FindObjectsSortMode.None))
+            sc.enabled = false;
     }
 
     /// <summary>Выключает (не удаляет) грейбокс: кубы, плоскость и старую трассу.</summary>
