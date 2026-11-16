@@ -190,6 +190,9 @@ public static class BuildDragonLevel
             }
         }
 
+        // --- Звук: точки у скал для «вжуха» (пока коллайдеры ещё есть) ---
+        SetupAudio(flight, samples, spire);
+
         // --- Оптимизация: тени только рядом с трассой; коллайдеры нужны были только для сборки ---
         foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
             if (MinHorizontalDistance(samples, r.bounds.center) - r.bounds.extents.magnitude * 0.5f > ShadowNearPath)
@@ -446,6 +449,68 @@ public static class BuildDragonLevel
     }
 
     /// <summary>Капсула FutuRift: наклоны по полёту дракона, в конце трассы возврат в ноль.</summary>
+    const string AudioDir = "Assets/Audio/";
+
+    /// <summary>
+    /// Звук полёта на Flight: ветер, море, взмахи, музыка из Assets/Audio/Music (если есть)
+    /// и точки у скал, мимо которых трасса проходит ближе 45 м (для «вжуха»).
+    /// </summary>
+    static void SetupAudio(GameObject flight, List<Vector3> samples, GameObject spire)
+    {
+        if (flight == null) return;
+        Physics.SyncTransforms();
+        var points = new List<Vector3>();
+        var dirs = new Vector3[12];
+        for (int k = 0; k < dirs.Length; k++)
+            dirs[k] = Quaternion.Euler(k % 3 == 0 ? 0f : (k % 3 == 1 ? 25f : -25f), k * 30f, 0f) * Vector3.forward;
+        for (int i = 20; i < samples.Count; i += 2)          // начало трассы (стартовый столб) пропускаем
+        {
+            float best = 45f;
+            Vector3 hitPoint = Vector3.zero;
+            foreach (var d in dirs)
+                if (Physics.Raycast(samples[i], d, out var hit, best) &&
+                    (spire == null || !hit.collider.transform.IsChildOf(spire.transform)))
+                {
+                    best = hit.distance;
+                    hitPoint = hit.point;
+                }
+            if (best >= 45f) continue;
+            bool far = true;
+            foreach (var p in points)
+                if ((p - hitPoint).sqrMagnitude < 70f * 70f) { far = false; break; }
+            if (far) points.Add(hitPoint);
+        }
+
+        AudioClip Clip(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>(AudioDir + n);
+        var audio = flight.GetComponent<DragonAudio>();
+        if (audio == null) audio = Undo.AddComponent<DragonAudio>(flight);
+        var so = new SerializedObject(audio);
+        so.FindProperty("windLow").objectReferenceValue = Clip("Wind_Low_Loop.wav");
+        so.FindProperty("windHigh").objectReferenceValue = Clip("Wind_High_Loop.wav");
+        so.FindProperty("ocean").objectReferenceValue = Clip("Ocean_Loop.wav");
+        so.FindProperty("rockWhoosh").objectReferenceValue = Clip("RockWhoosh.wav");
+        var flaps = so.FindProperty("flaps");
+        flaps.arraySize = 3;
+        for (int i = 0; i < 3; i++) flaps.GetArrayElementAtIndex(i).objectReferenceValue = Clip($"Flap_0{i + 1}.wav");
+        so.FindProperty("dragon").objectReferenceValue = flight.GetComponentInChildren<DragonFlightAnimator>();
+        so.FindProperty("splineAnimate").objectReferenceValue = flight.GetComponent<SplineAnimate>();
+        var pp = so.FindProperty("rockPassPoints");
+        pp.arraySize = points.Count;
+        for (int i = 0; i < points.Count; i++) pp.GetArrayElementAtIndex(i).vector3Value = points[i];
+
+        // Музыка: первый трек из Assets/Audio/Music (если положили), иначе оставляем выбранный вручную
+        if (AssetDatabase.IsValidFolder(AudioDir + "Music"))
+        {
+            var guids = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioDir + "Music" });
+            if (guids.Length > 0)
+                so.FindProperty("music").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
+        }
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Debug.Log($"[Dragon Flight] Звук: {points.Count} пролётов у скал" +
+                  (so.FindProperty("music").objectReferenceValue != null ? ", музыка подключена." : ", музыки нет (положите трек в Assets/Audio/Music)."));
+    }
+
     static void SetupCapsule(GameObject root, GameObject flight)
     {
         if (flight == null) return;
