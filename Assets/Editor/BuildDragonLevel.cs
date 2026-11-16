@@ -423,6 +423,25 @@ public static class BuildDragonLevel
             cam.nearClipPlane = 0.05f;
             if (cam.GetComponent<VRHeadTracking>() == null) Undo.AddComponent<VRHeadTracking>(cam.gameObject);
         }
+
+        // Анимация полёта: клипы по костям + выбор взмах/планирование/пике по траектории
+        var animator = flight.GetComponentInChildren<Animator>();
+        if (animator != null)
+        {
+            var ctrl = BuildDragonAnimations.Build();
+            if (ctrl != null)
+            {
+                Undo.RecordObject(animator, "Dragon animator");
+                animator.runtimeAnimatorController = ctrl;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var driver = animator.GetComponent<DragonFlightAnimator>();
+                if (driver == null) driver = Undo.AddComponent<DragonFlightAnimator>(animator.gameObject);
+                var dso = new SerializedObject(driver);
+                dso.FindProperty("flight").objectReferenceValue = flight.transform;
+                dso.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
         return flight;
     }
 
