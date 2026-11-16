@@ -2,12 +2,15 @@ using UnityEngine;
 using UnityEngine.Splines;
 
 /// <summary>
-/// Звук полёта: два слоя ветра (гул и свист — громче на скорости и в пике), море (громче у воды),
-/// взмахи крыльев точно в такт анимации, «вжух» при пролёте у скал (звучит с той стороны, где скала)
-/// и музыка (если положить трек в слот Music). Вешается на объект Flight.
+/// Звук полёта. Сейчас играет только музыка: трек с начала полёта и до своего конца
+/// (This Is Berk обрезан до спокойной части и плавно затухает). Эффекты — ветер, море,
+/// взмахи, свист у скал — выключены галочкой Play Effects и при необходимости включаются обратно.
+/// Вешается на объект Flight.
 /// </summary>
 public class DragonAudio : MonoBehaviour
 {
+    [Header("Эффекты (выключены)")]
+    [SerializeField] private bool playEffects = false;
     [Header("Звуки")]
     [SerializeField] private AudioClip windLow;
     [SerializeField] private AudioClip windHigh;
@@ -18,10 +21,12 @@ public class DragonAudio : MonoBehaviour
     [Header("Музыка (необязательно)")]
     [Tooltip("Любой трек: перетащите сюда или положите файл в Assets/Audio/Music и пересоберите уровень")]
     [SerializeField] private AudioClip music;
-    [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.55f;
-    [SerializeField] private float musicFadeIn = 3f;
+    [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.8f;
+    [SerializeField] private float musicFadeIn = 0.5f;
     [Tooltip("С какой секунды трека начинать")]
     [SerializeField] private float musicStartTime = 0f;
+    [Tooltip("Глушить музыку вместе с концом полёта (иначе играет до конца трека)")]
+    [SerializeField] private bool stopMusicWithFlight = false;
 
     [Header("Громкость")]
     [Range(0f, 1f)] [SerializeField] private float windVolume = 0.8f;
@@ -46,6 +51,19 @@ public class DragonAudio : MonoBehaviour
 
     private void Start()
     {
+        if (music != null)
+        {
+            _music = gameObject.AddComponent<AudioSource>();
+            _music.clip = music;
+            _music.loop = false;
+            _music.spatialBlend = 0f;
+            _music.volume = 0f;
+            _music.time = Mathf.Clamp(musicStartTime, 0f, Mathf.Max(0f, music.length - 1f));
+            _music.Play();
+        }
+        if (splineAnimate != null) splineAnimate.Completed += OnFlightEnd;
+        if (!playEffects) return;
+
         _windLow = Loop(windLow, 0f);
         _windHigh = Loop(windHigh, 0f);
         _ocean = Loop(ocean, 0f);
@@ -68,18 +86,6 @@ public class DragonAudio : MonoBehaviour
             _whooshPool[i] = s;
         }
         _passed = new bool[rockPassPoints.Length];
-
-        if (music != null)
-        {
-            _music = gameObject.AddComponent<AudioSource>();
-            _music.clip = music;
-            _music.loop = false;
-            _music.spatialBlend = 0f;
-            _music.volume = 0f;
-            _music.time = Mathf.Clamp(musicStartTime, 0f, Mathf.Max(0f, music.length - 1f));
-            _music.Play();
-        }
-        if (splineAnimate != null) splineAnimate.Completed += OnFlightEnd;
     }
 
     private void OnDestroy()
@@ -123,6 +129,15 @@ public class DragonAudio : MonoBehaviour
         // В конце полёта всё плавно затихает
         if (_endFade < 1f) _endFade = Mathf.Max(0f, _endFade - dt / 4f);
 
+        // --- музыка ---
+        if (_music != null)
+        {
+            _musicT += dt;
+            float fadeIn = musicFadeIn > 0f ? Mathf.Clamp01(_musicT / musicFadeIn) : 1f;
+            _music.volume = musicVolume * fadeIn * (stopMusicWithFlight ? _endFade : 1f);
+        }
+        if (!playEffects) return;
+
         // --- ветер: гул от скорости, свист от скорости и пике ---
         float dive = Mathf.Clamp01(-_slope / 35f);
         float sp = Mathf.Clamp01(_speed / 22f);
@@ -134,14 +149,6 @@ public class DragonAudio : MonoBehaviour
         // --- море: громче у воды ---
         float near = 1f - Mathf.Clamp01((pos.y - 6f) / 140f);
         _ocean.volume = oceanVolume * _endFade * Mathf.Lerp(0.05f, 1f, near * near);
-
-        // --- музыка ---
-        if (_music != null)
-        {
-            _musicT += dt;
-            float fadeIn = musicFadeIn > 0f ? Mathf.Clamp01(_musicT / musicFadeIn) : 1f;
-            _music.volume = musicVolume * fadeIn * _endFade;
-        }
 
         // --- взмахи: в момент удара крыла вниз ---
         if (dragon != null && flaps != null && flaps.Length > 0)
