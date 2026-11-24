@@ -9,9 +9,9 @@ public class DragonWind : MonoBehaviour
     [SerializeField] private FlightTracker flight;
 
     [Header("Количество струй в секунду")]
-    [SerializeField] private float rateAtFull = 13f;
-    [SerializeField] private float rateAtSlow = 3f;
-    [SerializeField] private float diveBoost = 2.8f;       // во сколько раз больше в пике
+    [SerializeField] private float rateAtFull = 7f;
+    [SerializeField] private float rateAtSlow = 1.5f;
+    [SerializeField] private float diveBoost = 2.5f;       // во сколько раз больше в пике
     [SerializeField] private float speedForFull = 22f;     // м/с
     [SerializeField] private float diveFullAngle = 30f;    // градусы
 
@@ -23,8 +23,8 @@ public class DragonWind : MonoBehaviour
     [SerializeField] private float extraAirSpeed = 6f;     // м/с, чтобы струи обгоняли мир
 
     [Header("Вид")]
-    [SerializeField] private float width = 0.12f;
-    [Range(0f, 1f)] [SerializeField] private float brightness = 0.8f;
+    [SerializeField] private float width = 0.09f;
+    [Range(0f, 1f)] [SerializeField] private float brightness = 0.6f;
 
     private const int MaxPerFrame = 8;
 
