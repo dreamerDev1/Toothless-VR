@@ -181,7 +181,7 @@ public static class BuildDragonLevel
             }
         }
 
-        SetupMusic(flight);
+        SetupAudio(flight);
 
         // Тени только рядом с трассой; коллайдеры нужны были только для расстановки
         foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
@@ -452,21 +452,37 @@ public static class BuildDragonLevel
     }
 
     const string MusicDir = "Assets/Audio/Music";
+    const string WindSfxDir = "Assets/Vefects/Wind VFX URP/SFX/";
 
-    // Музыка: первый трек из Assets/Audio/Music
-    static void SetupMusic(GameObject flight)
+    // Музыка (первый трек из Assets/Audio/Music) и ветер из пакета Vefects
+    [MenuItem("Tools/Dragon Flight/Setup Audio")]
+    static void SetupAudioMenu()
+    {
+        SetupAudio(GameObject.Find("Flight"));
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+    }
+
+    static void SetupAudio(GameObject flight)
     {
         if (flight == null) return;
+        if (flight.GetComponent<FlightTracker>() == null) Undo.AddComponent<FlightTracker>(flight);
         var audio = flight.GetComponent<DragonAudio>();
         if (audio == null) audio = Undo.AddComponent<DragonAudio>(flight);
-        if (!AssetDatabase.IsValidFolder(MusicDir)) return;
 
-        string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicDir });
-        if (guids.Length == 0) return;
         var so = new SerializedObject(audio);
-        so.FindProperty("music").objectReferenceValue =
-            AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
+        if (AssetDatabase.IsValidFolder(MusicDir))
+        {
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicDir });
+            if (guids.Length > 0)
+                so.FindProperty("music").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
+        }
+        so.FindProperty("windBed").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<AudioClip>(WindSfxDir + "SFX_Vefects_Wind_VFX_Wind_Environmental_Loop_01.wav");
+        so.FindProperty("windGusts").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<AudioClip>(WindSfxDir + "SFX_Vefects_Wind_VFX_Wind_Loop_01.wav");
         so.ApplyModifiedPropertiesWithoutUndo();
+        EditorUtility.SetDirty(audio);
     }
 
     static void SetupCapsule(GameObject root, GameObject flight)

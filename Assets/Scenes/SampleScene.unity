@@ -13119,6 +13119,12 @@ MonoBehaviour:
   musicVolume: 0.55
   musicFadeIn: 3
   musicStartTime: 0
+  windBed: {fileID: 8300000, guid: 1c27f3017b620224588fc52e67eaecbf, type: 3}
+  windGusts: {fileID: 8300000, guid: a38651436da707842b4540865fbf0804, type: 3}
+  windBedVolume: 0.15
+  windGustsVolume: 0.4
+  speedForFull: 22
+  diveFullAngle: 30
 --- !u!114 &303448572
 MonoBehaviour:
   m_ObjectHideFlags: 0
