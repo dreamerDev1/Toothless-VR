@@ -24,18 +24,20 @@ public static class BuildDragonAnimations
     const float FlapFold = 14f;       // крыло подгибается назад на подъёме
     const float FlapBob = 0.05f;      // м, покачивание тела
     const float GlideDihedral = 6f;   // крылья буквой V
-    const float LegsTuck = 75f;       // задние лапы вытянуты назад
-    const float ToePoint = 50f;       // носки ступней назад
-    const float MouthClosed = -12f;   // в исходной позе рот приоткрыт: поворот челюсти, чтобы закрыть
-    const float MouthOpen = 3f;
+    const float LegsTuck = 55f;       // задние лапы отведены назад
+    const float FrontTuck = 56f;      // передние лапы поджаты под грудь
+    const float HindToePoint = 90f;   // носки ступней назад
+    const float FrontToePoint = 50f;
+    const float MouthClosed = 12f;    // в исходной позе рот открыт: поворот нижней челюсти, чтобы закрыть
+    const float MouthOpen = 4f;
 
     static readonly string[] Sides = { ".L", ".R" };
     static readonly string[] Fingers = { "WingBone1", "WingBone2", "WingBone3", "WingBone4", "WingBone5", "WingBone6" };
     static readonly string[] TailChain = { "Tail.1", "TailBendy.1", "TailBendy.002", "TailBendy.003", "Tail.3", "Tail.4", "Tail.007", "Tail.006", "Tail.005" };
     static readonly string[] TailFins = { "Fin1", "Fin2", "Fin3", "Fin4", "Fin5" };
 
-    // Оси тела модели: вперёд (к голове), вверх (к спинным шипам)
-    static Vector3 _forward, _up;
+    // Оси тела модели: вперёд (к голове), вверх (к спинным шипам), влево
+    static Vector3 _forward, _up, _left;
     static Transform _root;
     static Dictionary<string, Transform> _bones;
 
@@ -91,10 +93,10 @@ public static class BuildDragonAnimations
         }
 
         EnsureFolder(OutDir);
-        var flap = MakeClip("Fly_Flap", 1.1f, KeysPerClip, ToePoint, FlapPose, FlapBodyMove);
-        var glide = MakeClip("Fly_Glide", 2.4f, KeysPerClip, ToePoint, GlidePose, null);
-        var dive = MakeClip("Fly_Dive", 1.0f, KeysPerClip, ToePoint + 10f, DivePose, null);
-        var mouth = MakeClip("Mouth", 6f, 24, 0f, MouthPose, null);
+        var flap = MakeClip("Fly_Flap", 1.1f, KeysPerClip, true, FlapPose, FlapBodyMove);
+        var glide = MakeClip("Fly_Glide", 2.4f, KeysPerClip, true, GlidePose, null);
+        var dive = MakeClip("Fly_Dive", 1.0f, KeysPerClip, true, DivePose, null);
+        var mouth = MakeClip("Mouth", 6f, 24, false, MouthPose, null);
 
         AssetDatabase.DeleteAsset(ControllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -197,7 +199,7 @@ public static class BuildDragonAnimations
                 Sweep(list, Fingers[f] + s, t => fold);
                 Raise(list, Fingers[f] + s, t => 1.2f * Mathf.Sin(P(t) * 2f + lag));   // перепонка дрожит от ветра
             }
-            Legs(list, s, LegsTuck + 10f, t => 1f * Mathf.Sin(P(t) * 2f));
+            Legs(list, s, LegsTuck + 15f, t => 1f * Mathf.Sin(P(t) * 2f));
             Ears(list, s, t => -20f + 2f * Mathf.Sin(P(t) * 2f));
         }
         Raise(list, "HeadControl.1", t => -8f);
@@ -219,21 +221,21 @@ public static class BuildDragonAnimations
         }
     }
 
-    // Лапы как в мультфильме: задние вытянуты назад вдоль тела, передние поджаты под грудь
-    static void Legs(List<BoneRotation> list, string side, float tuck, Func<float, float> sway)
+    // Лапы как в мультфильме: задние отведены назад и расслаблены, передние поджаты под грудь
+    static void Legs(List<BoneRotation> list, string side, float hindTuck, Func<float, float> sway)
     {
-        Sweep(list, "Thigh" + side, t => tuck + sway(t));
+        Sweep(list, "Thigh" + side, t => hindTuck + sway(t));
         Sweep(list, "Knee" + side, t => 10f);
         Sweep(list, "Shin" + side, t => 5f);
-        Sweep(list, "Shoulder" + side, t => tuck * 0.75f + sway(t));
+        Sweep(list, "Shoulder" + side, t => FrontTuck + sway(t));
         Sweep(list, "Elbow" + side, t => 25f);
         Sweep(list, "ForeArm" + side, t => 15f);
     }
 
-    // Рот закрыт, за 6 секунд два раза приоткрывается
+    // Рот закрыт, за 6 секунд два раза приоткрывается. Нижняя челюсть в риге — BendyJaw.1
     static void MouthPose(List<BoneRotation> list, float length)
     {
-        Raise(list, "Jaw.1", t => Mathf.Lerp(MouthClosed, MouthOpen, Bump(t, 2.5f, 0.6f) + 0.6f * Bump(t, 5f, 0.35f)));
+        Pitch(list, "BendyJaw.1", t => Mathf.Lerp(MouthClosed, MouthOpen, Bump(t, 2.5f, 0.6f) + 0.6f * Bump(t, 5f, 0.35f)));
     }
 
     // Плавный горб: 1 в центре, 0 дальше halfWidth секунд
@@ -271,6 +273,13 @@ public static class BuildDragonAnimations
         list.Add(new BoneRotation { bone = bone, axis = axis.normalized, angle = angle });
     }
 
+    // Повернуть кость вокруг поперечной оси тела (для челюсти: плюс — закрыть рот)
+    static void Pitch(List<BoneRotation> list, string boneName, Func<float, float> angle)
+    {
+        if (!_bones.TryGetValue(boneName, out Transform bone)) return;
+        list.Add(new BoneRotation { bone = bone, axis = _left, angle = angle });
+    }
+
     // Направление кости — к её дочернему суставу
     static Vector3 BoneDirection(Transform bone)
     {
@@ -300,6 +309,7 @@ public static class BuildDragonAnimations
 
         _forward = (head.position - tail.position).normalized;
         Vector3 right = (wingR.position - wingL.position).normalized;
+        _left = -right;
         _up = Vector3.Cross(_forward, right).normalized;
 
         if (_bones.TryGetValue("SpinesHWGlow.1", out Transform spines) && _bones.TryGetValue("BodyController.1", out Transform body) &&
@@ -312,7 +322,7 @@ public static class BuildDragonAnimations
 
     // ---------- Сборка клипа ----------
 
-    static AnimationClip MakeClip(string name, float length, int keyCount, float toePoint,
+    static AnimationClip MakeClip(string name, float length, int keyCount, bool attachFeet,
                                   Action<List<BoneRotation>, float> pose, Action<List<BoneMove>, float> bodyMove)
     {
         var rotations = new List<BoneRotation>();
@@ -347,12 +357,12 @@ public static class BuildDragonAnimations
             WriteRotation(clip, bone, keys, length);
         }
 
-        if (toePoint > 0f)
+        if (attachFeet)
         {
             foreach (var s in Sides)
             {
-                AttachFoot(clip, posed, "Shin" + s, "BFootControl" + s, "BFoot" + s, toePoint, length, keyCount);
-                AttachFoot(clip, posed, "ForeArm" + s, "FFootControl" + s, "FFoot" + s, toePoint, length, keyCount);
+                AttachFoot(clip, posed, "Shin" + s, "BFootControl" + s, "BFoot" + s, HindToePoint, length, keyCount);
+                AttachFoot(clip, posed, "ForeArm" + s, "FFootControl" + s, "FFoot" + s, FrontToePoint, length, keyCount);
             }
             AddTeethRetract(clip, length);
         }
