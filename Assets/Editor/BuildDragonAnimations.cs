@@ -9,12 +9,14 @@ using UnityEngine;
 // Создаёт ключевые анимации полёта на костях рига Беззубика и Animator Controller:
 //   Fly_Flap  — взмахи, Fly_Glide — планирование, Fly_Dive — пике.
 // Blend tree по параметру Flight: -1 пике, 0 планирование, 1 взмахи.
+// Второй слой Mouth (маска только на челюсть): рот иногда приоткрывается.
 // После создания клипы можно править вручную в окне Animation, но повторный запуск их перезапишет.
 public static class BuildDragonAnimations
 {
     const string ModelPath = "Assets/Toothless2.0.fbx";
     const string OutDir = "Assets/Animations/Toothless";
     const string ControllerPath = OutDir + "/ToothlessFlight.controller";
+    const string MouthMaskPath = OutDir + "/MouthMask.mask";
     const int KeysPerClip = 12;
 
     // Амплитуды, градусы
@@ -22,7 +24,10 @@ public static class BuildDragonAnimations
     const float FlapFold = 14f;       // крыло подгибается назад на подъёме
     const float FlapBob = 0.05f;      // м, покачивание тела
     const float GlideDihedral = 6f;   // крылья буквой V
-    const float LegsTuck = 45f;
+    const float LegsTuck = 75f;       // задние лапы вытянуты назад
+    const float ToePoint = 50f;       // носки ступней назад
+    const float MouthClosed = -12f;   // в исходной позе рот приоткрыт: поворот челюсти, чтобы закрыть
+    const float MouthOpen = 3f;
 
     static readonly string[] Sides = { ".L", ".R" };
     static readonly string[] Fingers = { "WingBone1", "WingBone2", "WingBone3", "WingBone4", "WingBone5", "WingBone6" };
@@ -86,9 +91,10 @@ public static class BuildDragonAnimations
         }
 
         EnsureFolder(OutDir);
-        var flap = MakeClip("Fly_Flap", 1.1f, FlapPose, FlapBodyMove);
-        var glide = MakeClip("Fly_Glide", 2.4f, GlidePose, null);
-        var dive = MakeClip("Fly_Dive", 1.0f, DivePose, null);
+        var flap = MakeClip("Fly_Flap", 1.1f, KeysPerClip, ToePoint, FlapPose, FlapBodyMove);
+        var glide = MakeClip("Fly_Glide", 2.4f, KeysPerClip, ToePoint, GlidePose, null);
+        var dive = MakeClip("Fly_Dive", 1.0f, KeysPerClip, ToePoint + 10f, DivePose, null);
+        var mouth = MakeClip("Mouth", 6f, 24, 0f, MouthPose, null);
 
         AssetDatabase.DeleteAsset(ControllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -100,6 +106,13 @@ public static class BuildDragonAnimations
         tree.AddChild(dive, -1f);
         tree.AddChild(glide, 0f);
         tree.AddChild(flap, 1f);
+
+        controller.AddLayer("Mouth");
+        var layers = controller.layers;
+        layers[1].defaultWeight = 1f;
+        layers[1].avatarMask = MakeMouthMask();
+        controller.layers = layers;
+        controller.layers[1].stateMachine.AddState("Mouth").motion = mouth;
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
@@ -131,7 +144,7 @@ public static class BuildDragonAnimations
                 foreach (var tip in ChildChain(Fingers[f] + s))
                     Raise(list, tip, t => FlapFingerTip * Mathf.Sin(P(t) - lag - 0.4f));
             }
-            Legs(list, s, LegsTuck);
+            Legs(list, s, LegsTuck, t => 4f * Mathf.Sin(P(t) - 1.2f));
             Ears(list, s, t => -10f + 3f * Mathf.Sin(P(t) * 2f));
         }
         Raise(list, "HeadControl.1", t => 3f * Mathf.Sin(P(t) - 0.6f));
@@ -159,7 +172,7 @@ public static class BuildDragonAnimations
                 foreach (var tip in ChildChain(Fingers[f] + s))
                     Raise(list, tip, t => 2f * Mathf.Sin(P(t) * 2f - 2f - lag));
             }
-            Legs(list, s, LegsTuck);
+            Legs(list, s, LegsTuck, t => 1.5f * Mathf.Sin(P(t)));
             Ears(list, s, t => -10f + 2f * Mathf.Sin(P(t) * 3f));
         }
         TailWave(list, P, 2.5f, 4f);
@@ -184,7 +197,7 @@ public static class BuildDragonAnimations
                 Sweep(list, Fingers[f] + s, t => fold);
                 Raise(list, Fingers[f] + s, t => 1.2f * Mathf.Sin(P(t) * 2f + lag));   // перепонка дрожит от ветра
             }
-            Legs(list, s, LegsTuck + 15f);
+            Legs(list, s, LegsTuck + 10f, t => 1f * Mathf.Sin(P(t) * 2f));
             Ears(list, s, t => -20f + 2f * Mathf.Sin(P(t) * 2f));
         }
         Raise(list, "HeadControl.1", t => -8f);
@@ -206,12 +219,28 @@ public static class BuildDragonAnimations
         }
     }
 
-    static void Legs(List<BoneRotation> list, string side, float tuck)
+    // Лапы как в мультфильме: задние вытянуты назад вдоль тела, передние поджаты под грудь
+    static void Legs(List<BoneRotation> list, string side, float tuck, Func<float, float> sway)
     {
-        Sweep(list, "Thigh" + side, t => tuck);
-        Sweep(list, "Knee" + side, t => tuck * 0.5f);
-        Sweep(list, "Shoulder" + side, t => tuck * 0.8f);
-        Sweep(list, "Elbow" + side, t => tuck * 0.5f);
+        Sweep(list, "Thigh" + side, t => tuck + sway(t));
+        Sweep(list, "Knee" + side, t => 10f);
+        Sweep(list, "Shin" + side, t => 5f);
+        Sweep(list, "Shoulder" + side, t => tuck * 0.75f + sway(t));
+        Sweep(list, "Elbow" + side, t => 25f);
+        Sweep(list, "ForeArm" + side, t => 15f);
+    }
+
+    // Рот закрыт, за 6 секунд два раза приоткрывается
+    static void MouthPose(List<BoneRotation> list, float length)
+    {
+        Raise(list, "Jaw.1", t => Mathf.Lerp(MouthClosed, MouthOpen, Bump(t, 2.5f, 0.6f) + 0.6f * Bump(t, 5f, 0.35f)));
+    }
+
+    // Плавный горб: 1 в центре, 0 дальше halfWidth секунд
+    static float Bump(float t, float center, float halfWidth)
+    {
+        float x = Mathf.Abs(t - center) / halfWidth;
+        return x >= 1f ? 0f : 0.5f * (1f + Mathf.Cos(x * Mathf.PI));
     }
 
     static void Ears(List<BoneRotation> list, string side, Func<float, float> angle)
@@ -283,7 +312,7 @@ public static class BuildDragonAnimations
 
     // ---------- Сборка клипа ----------
 
-    static AnimationClip MakeClip(string name, float length,
+    static AnimationClip MakeClip(string name, float length, int keyCount, float toePoint,
                                   Action<List<BoneRotation>, float> pose, Action<List<BoneMove>, float> bodyMove)
     {
         var rotations = new List<BoneRotation>();
@@ -300,47 +329,42 @@ public static class BuildDragonAnimations
             byBone[r.bone].Add(r);
         }
 
+        var posed = new Dictionary<Transform, Quaternion[]>();
         foreach (var pair in byBone)
         {
             Transform bone = pair.Key;
-            string path = AnimationUtility.CalculateTransformPath(bone, _root);
             Quaternion restInverse = Quaternion.Inverse(bone.rotation);
-
-            var x = new float[KeysPerClip];
-            var y = new float[KeysPerClip];
-            var z = new float[KeysPerClip];
-            Vector3 previous = bone.localEulerAngles;
-            for (int k = 0; k < KeysPerClip; k++)
+            var keys = new Quaternion[keyCount];
+            for (int k = 0; k < keyCount; k++)
             {
-                float t = length * k / KeysPerClip;
+                float t = length * k / keyCount;
                 Quaternion q = bone.localRotation;
                 foreach (var r in pair.Value)
                     q *= Quaternion.AngleAxis(r.angle(t), restInverse * r.axis);   // ось модели -> ось кости
-                Vector3 euler = ContinuousEuler(q, previous);
-                x[k] = euler.x; y[k] = euler.y; z[k] = euler.z;
-                previous = euler;
+                keys[k] = q;
             }
-            SetCurve(clip, path, "localEulerAnglesRaw.x", LoopCurve(x, length));
-            SetCurve(clip, path, "localEulerAnglesRaw.y", LoopCurve(y, length));
-            SetCurve(clip, path, "localEulerAnglesRaw.z", LoopCurve(z, length));
+            posed[bone] = keys;
+            WriteRotation(clip, bone, keys, length);
+        }
+
+        if (toePoint > 0f)
+        {
+            foreach (var s in Sides)
+            {
+                AttachFoot(clip, posed, "Shin" + s, "BFootControl" + s, "BFoot" + s, toePoint, length, keyCount);
+                AttachFoot(clip, posed, "ForeArm" + s, "FFootControl" + s, "FFoot" + s, toePoint, length, keyCount);
+            }
+            AddTeethRetract(clip, length);
         }
 
         foreach (var m in moves)
         {
-            string path = AnimationUtility.CalculateTransformPath(m.bone, _root);
             Vector3 rest = m.bone.localPosition;
             Vector3 localDir = m.bone.parent != null ? m.bone.parent.InverseTransformVector(m.direction) : m.direction;
-            var x = new float[KeysPerClip];
-            var y = new float[KeysPerClip];
-            var z = new float[KeysPerClip];
-            for (int k = 0; k < KeysPerClip; k++)
-            {
-                Vector3 p = rest + localDir * m.offset(length * k / KeysPerClip);
-                x[k] = p.x; y[k] = p.y; z[k] = p.z;
-            }
-            SetCurve(clip, path, "m_LocalPosition.x", LoopCurve(x, length));
-            SetCurve(clip, path, "m_LocalPosition.y", LoopCurve(y, length));
-            SetCurve(clip, path, "m_LocalPosition.z", LoopCurve(z, length));
+            var positions = new Vector3[keyCount];
+            for (int k = 0; k < keyCount; k++)
+                positions[k] = rest + localDir * m.offset(length * k / keyCount);
+            WritePosition(clip, m.bone, positions, length);
         }
 
         var settings = AnimationUtility.GetAnimationClipSettings(clip);
@@ -351,6 +375,100 @@ public static class BuildDragonAnimations
         AssetDatabase.DeleteAsset(assetPath);
         AssetDatabase.CreateAsset(clip, assetPath);
         return clip;
+    }
+
+    // Ступни в риге стоят на отдельных контроллерах (в Blender их тянул IK, в Unity IK нет).
+    // Ставим контроллер ступни туда, где оказался конец лапы, и разворачиваем носком назад.
+    static void AttachFoot(AnimationClip clip, Dictionary<Transform, Quaternion[]> posed,
+                           string legEnd, string footControl, string footBone, float toePoint, float length, int keyCount)
+    {
+        if (!_bones.TryGetValue(legEnd, out Transform leg) || !_bones.TryGetValue(footControl, out Transform control) ||
+            !_bones.TryGetValue(footBone, out Transform foot))
+            return;
+
+        Matrix4x4 footOnLeg = leg.worldToLocalMatrix * control.localToWorldMatrix;
+        Matrix4x4 parentInverse = control.parent.worldToLocalMatrix;
+        Quaternion parentInverseRotation = Quaternion.Inverse(control.parent.rotation);
+        Vector3 toeRest = Quaternion.Inverse(control.rotation) * BoneDirection(foot);
+
+        var positions = new Vector3[keyCount];
+        var rotations = new Quaternion[keyCount];
+        for (int k = 0; k < keyCount; k++)
+        {
+            Matrix4x4 footWorld = PosedWorld(leg, posed, k) * footOnLeg;
+            Quaternion rotation = footWorld.rotation;
+
+            Vector3 toe = rotation * toeRest;
+            Vector3 axis = Vector3.Cross(toe, -_forward);
+            float angle = Mathf.Min(toePoint, Vector3.Angle(toe, -_forward));
+            if (axis.sqrMagnitude > 1e-6f) rotation = Quaternion.AngleAxis(angle, axis.normalized) * rotation;
+
+            positions[k] = parentInverse.MultiplyPoint3x4(footWorld.GetColumn(3));
+            rotations[k] = parentInverseRotation * rotation;
+        }
+        WritePosition(clip, control, positions, length);
+        WriteRotation(clip, control, rotations, length);
+    }
+
+    // Положение кости в позе ключа k (родители тоже в позе, если у них есть анимация)
+    static Matrix4x4 PosedWorld(Transform bone, Dictionary<Transform, Quaternion[]> posed, int k)
+    {
+        Quaternion rotation = posed.TryGetValue(bone, out Quaternion[] keys) ? keys[k] : bone.localRotation;
+        Matrix4x4 local = Matrix4x4.TRS(bone.localPosition, rotation, bone.localScale);
+        return bone.parent == null ? local : PosedWorld(bone.parent, posed, k) * local;
+    }
+
+    // Зубы убраны, как у Беззубика (шейп-ключ TeethRetract на меше Teeth)
+    static void AddTeethRetract(AnimationClip clip, float length)
+    {
+        if (!_bones.TryGetValue("Teeth", out Transform teeth)) return;
+        string path = AnimationUtility.CalculateTransformPath(teeth, _root);
+        var binding = EditorCurveBinding.FloatCurve(path, typeof(SkinnedMeshRenderer), "blendShape.TeethRetract");
+        AnimationUtility.SetEditorCurve(clip, binding, AnimationCurve.Constant(0f, length, 100f));
+    }
+
+    static AvatarMask MakeMouthMask()
+    {
+        AssetDatabase.DeleteAsset(MouthMaskPath);
+        var mask = new AvatarMask();
+        mask.AddTransformPath(_root, true);
+        for (int i = 0; i < mask.transformCount; i++)
+            mask.SetTransformActive(i, mask.GetTransformPath(i).Contains("Jaw"));
+        AssetDatabase.CreateAsset(mask, MouthMaskPath);
+        return mask;
+    }
+
+    static void WriteRotation(AnimationClip clip, Transform bone, Quaternion[] keys, float length)
+    {
+        string path = AnimationUtility.CalculateTransformPath(bone, _root);
+        var x = new float[keys.Length];
+        var y = new float[keys.Length];
+        var z = new float[keys.Length];
+        Vector3 previous = bone.localEulerAngles;
+        for (int k = 0; k < keys.Length; k++)
+        {
+            Vector3 euler = ContinuousEuler(keys[k], previous);
+            x[k] = euler.x; y[k] = euler.y; z[k] = euler.z;
+            previous = euler;
+        }
+        SetCurve(clip, path, "localEulerAnglesRaw.x", LoopCurve(x, length));
+        SetCurve(clip, path, "localEulerAnglesRaw.y", LoopCurve(y, length));
+        SetCurve(clip, path, "localEulerAnglesRaw.z", LoopCurve(z, length));
+    }
+
+    static void WritePosition(AnimationClip clip, Transform bone, Vector3[] keys, float length)
+    {
+        string path = AnimationUtility.CalculateTransformPath(bone, _root);
+        var x = new float[keys.Length];
+        var y = new float[keys.Length];
+        var z = new float[keys.Length];
+        for (int k = 0; k < keys.Length; k++)
+        {
+            x[k] = keys[k].x; y[k] = keys[k].y; z[k] = keys[k].z;
+        }
+        SetCurve(clip, path, "m_LocalPosition.x", LoopCurve(x, length));
+        SetCurve(clip, path, "m_LocalPosition.y", LoopCurve(y, length));
+        SetCurve(clip, path, "m_LocalPosition.z", LoopCurve(z, length));
     }
 
     // Кривая-петля: последний ключ равен первому, касательные гладкие и на стыке
