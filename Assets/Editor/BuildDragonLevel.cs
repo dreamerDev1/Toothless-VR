@@ -8,35 +8,29 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.Splines;
 
-/// <summary>
-/// Собирает уровень полёта из скачанных скал и деревьев (Assets/Environment/Imported):
-/// старт на вершине морского столба, пикирование в ущелье, облёт скал над водой, подъём между
-/// высокими столбами. Скалы сами отодвигаются от трассы, деревья ставятся на ровные вершины.
-/// Меню: Tools → Dragon Flight → Build Level. Повторный запуск пересобирает уровень.
-/// </summary>
+// Tools → Dragon Flight → Build Level: собирает уровень из скал и деревьев (Assets/Environment/Imported),
+// трассу полёта, море, свет и настраивает дракона. Повторный запуск пересобирает уровень.
 public static class BuildDragonLevel
 {
     const string Imp = "Assets/Environment/Imported/";
     const string MatDir = "Assets/Environment/Materials/";
     const string WaterTexDir = "Assets/Environment/Textures/";
     const string RootName = "DragonLevel";
-    public const float FlightSpeed = 17f; // м/с, из него считается длительность полёта (было 14)
-    const float Clearance = 24f;          // минимум от трассы до скал вдоль маршрута, м
-    const float ShadowNearPath = 250f;    // тени только у объектов рядом с трассой (оптимизация)
+    public const float FlightSpeed = 17f; // м/с
+    const float Clearance = 24f;          // м, минимум от трассы до скал
+    const float ShadowNearPath = 250f;    // м, дальше от трассы тени выключены
 
-    // Высота модели при масштабе 1 (после подготовки в Blender), м
+    // Размеры моделей при масштабе 1, м
     static readonly Dictionary<string, float> ModelHeight = new()
     {
         ["SeaStack"] = 42.31f, ["BigRock"] = 33.24f, ["CliffA"] = 11.39f, ["CliffB"] = 15.64f,
     };
-    // Половина ширины основания при масштабе 1, м
     static readonly Dictionary<string, float> ModelRadius = new()
     {
         ["SeaStack"] = 11.5f, ["BigRock"] = 20f, ["CliffA"] = 12f, ["CliffB"] = 7.1f,
     };
 
-    // Трасса (x, y, z): разгон с вершины столба → пикирование в ущелье → над водой →
-    // вираж вокруг скал → слалом → подъём между высокими столбами → к солнцу
+    // Трасса: старт на столбе → пике в ущелье → над водой → вираж → слалом → подъём
     static readonly Vector3[] Path =
     {
         new(0,158,-110), new(0,158,-50), new(0,153,0), new(0,128,55), new(0,85,110),
@@ -45,22 +39,20 @@ public static class BuildDragonLevel
         new(-55,120,740), new(-15,160,800), new(30,195,870), new(75,212,960), new(110,214,1060),
     };
 
-    // Скалы вдоль маршрута: (модель, x, z, высота м, поворот). Положение — примерное:
-    // при сборке каждая скала отодвигается от трассы до зазора Clearance.
+    // (модель, x, z, высота, поворот); при сборке скала отодвигается от трассы на Clearance
     static readonly (string model, float x, float z, float height, float yaw)[] Course =
     {
-        ("SeaStack", -55, 135, 130, 20), ("SeaStack", 55, 150, 115, 140),     // ущелье на пикировании
-        ("BigRock", -60, 240, 55, 120), ("BigRock", 95, 268, 70, 60),         // первые скалы у воды
+        ("SeaStack", -55, 135, 130, 20), ("SeaStack", 55, 150, 115, 140),
+        ("BigRock", -60, 240, 55, 120), ("BigRock", 95, 268, 70, 60),
         ("CliffA", -70, 320, 60, 15),
-        ("SeaStack", 170, 335, 165, 200), ("BigRock", 100, 425, 80, 10),      // вираж
-        ("SeaStack", 45, 470, 125, 90), ("CliffB", -25, 505, 105, 30),        // слалом
+        ("SeaStack", 170, 335, 165, 200), ("BigRock", 100, 425, 80, 10),
+        ("SeaStack", 45, 470, 125, 90), ("CliffB", -25, 505, 105, 30),
         ("CliffB", -80, 450, 95, 0), ("CliffA", 150, 520, 55, 80),
-        ("SeaStack", -10, 645, 205, 300), ("SeaStack", -125, 600, 175, 45),   // подъём
+        ("SeaStack", -10, 645, 205, 300), ("SeaStack", -125, 600, 175, 45),
         ("SeaStack", -120, 780, 235, 160), ("SeaStack", 45, 765, 215, 250),
         ("CliffB", 110, 880, 150, 120), ("SeaStack", 0, 950, 190, 70),
     };
 
-    // Скалы вокруг стартового столба
     static readonly (string model, float x, float z, float height, float yaw)[] StartGroup =
     {
         ("CliffB", -60, -150, 125, 10), ("CliffB", 65, -165, 115, 70), ("SeaStack", 15, -215, 140, 0),
@@ -77,7 +69,6 @@ public static class BuildDragonLevel
 
         var old = GameObject.Find(RootName);
         if (old != null) Undo.DestroyObjectImmediate(old);
-        CleanupOldAssets();
         ConfigureImports();
         var mats = CreateMaterials();
 
@@ -87,7 +78,7 @@ public static class BuildDragonLevel
         var boulderRoot = Child(root, "Boulders");
         var treesRoot = Child(root, "Trees");
 
-        // --- Море: волны Герстнера на сетке, которая едет за камерой ---
+        // Море
         var ocean = new GameObject("Ocean", typeof(MeshFilter), typeof(MeshRenderer), typeof(GerstnerOcean));
         ocean.transform.SetParent(root.transform);
         ocean.transform.position = Vector3.zero;
@@ -96,7 +87,7 @@ public static class BuildDragonLevel
         oceanR.shadowCastingMode = ShadowCastingMode.Off;
         oceanR.receiveShadows = false;
 
-        // --- Трасса ---
+        // Трасса
         var pathGo = Child(root, "FlightPath");
         var container = pathGo.AddComponent<SplineContainer>();
         var spline = container.Spline;
@@ -111,7 +102,7 @@ public static class BuildDragonLevel
         var rocks = new List<(GameObject go, string model)>();
         var occupied = new List<(Vector2 c, float r)>();
 
-        // --- Стартовый столб: вершина ровно под лапами Беззубика ---
+        // Стартовый столб: вершина ровно под лапами Беззубика
         float spireH = Mathf.Max(60f, footY + 2f);
         var spire = Place("SeaStack", rocksRoot, new Vector3(Path[0].x, 0, Path[0].z), spireH / ModelHeight["SeaStack"], 35f, mats);
         AddCollider(spire);
@@ -122,11 +113,11 @@ public static class BuildDragonLevel
         rocks.Add((spire, "SeaStack"));
         occupied.Add((XZ(spire.transform.position), ModelRadius["SeaStack"] * spire.transform.localScale.x));
 
-        // --- Скалы вокруг старта и вдоль маршрута (с отодвиганием от трассы) ---
+        // Скалы у старта и вдоль трассы
         foreach (var r in StartGroup) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, 20f), r.model));
         foreach (var r in Course) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, Clearance), r.model));
 
-        // --- Скалы на фоне: далеко от трассы и не друг в друге ---
+        // Скалы на фоне
         int placed = 0, attempts = 0;
         while (placed < 60 && attempts++ < 4000)
         {
@@ -146,7 +137,7 @@ public static class BuildDragonLevel
         }
         Physics.SyncTransforms();
 
-        // --- Валуны у подножий: часть в воде ---
+        // Валуны у подножий
         foreach (var (go, model) in rocks)
         {
             if (go == null) continue;
@@ -163,7 +154,7 @@ public static class BuildDragonLevel
             }
         }
 
-        // --- Деревья на ровных вершинах скал ---
+        // Деревья на ровных вершинах
         int trees = 0;
         foreach (var (go, model) in rocks)
         {
@@ -190,10 +181,9 @@ public static class BuildDragonLevel
             }
         }
 
-        // --- Звук: точки у скал для «вжуха» (пока коллайдеры ещё есть) ---
-        SetupAudio(flight, samples, spire);
+        SetupMusic(flight);
 
-        // --- Оптимизация: тени только рядом с трассой; коллайдеры нужны были только для сборки ---
+        // Тени только рядом с трассой; коллайдеры нужны были только для расстановки
         foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
             if (MinHorizontalDistance(samples, r.bounds.center) - r.bounds.extents.magnitude * 0.5f > ShadowNearPath)
                 r.shadowCastingMode = ShadowCastingMode.Off;
@@ -206,13 +196,12 @@ public static class BuildDragonLevel
         SetupPost(root);
         SetupCapsule(root, flight);
         HideGraybox();
+        if (flight != null) BuildWind.Build();
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = root;
         Debug.Log($"[Dragon Flight] Уровень собран: {rocks.Count} скал, {trees} деревьев, трасса {container.CalculateLength():F0} м.");
     }
-
-    // ------------------------------------------------------------------
 
     static GameObject PlaceCourse((string model, float x, float z, float height, float yaw) r, GameObject parent,
                                   List<Vector3> samples, List<(Vector2 c, float r)> occupied,
@@ -227,7 +216,7 @@ public static class BuildDragonLevel
         return go;
     }
 
-    /// <summary>Отодвигает скалу от трассы, пока сферы вокруг точек трассы её не касаются.</summary>
+    // Двигает скалу от трассы шагами по 5 м, пока она не перестанет задевать трассу
     static void PushAway(GameObject go, List<Vector3> samples, float clearance)
     {
         for (int it = 0; it < 80; it++)
@@ -316,7 +305,6 @@ public static class BuildDragonLevel
         }
         Undo.RecordObject(sun.transform, "Sun");
         Undo.RecordObject(sun, "Sun");
-        // Солнце спереди-слева: скалы освещены сбоку и читаются объёмно, а не силуэтом
         sun.transform.rotation = Quaternion.Euler(30f, 125f, 0f);
         sun.color = new Color(1f, 0.92f, 0.80f);
         sun.intensity = 1.3f;
@@ -327,17 +315,16 @@ public static class BuildDragonLevel
         {
             Undo.RecordObject(urp, "Shadow distance");
             urp.shadowDistance = 250f;
-            // Воде нужны глубина сцены (цвет по глубине, пена у камней) и копия сцены (преломление)
+            // Воде нужны текстуры глубины и непрозрачной сцены
             urp.supportsCameraDepthTexture = true;
             urp.supportsCameraOpaqueTexture = true;
             var so = new SerializedObject(urp);
             var down = so.FindProperty("m_OpaqueDownsampling");
-            if (down != null) down.intValue = 1;   // копия сцены для преломления в половинном разрешении
+            if (down != null) down.intValue = 1;   // половинное разрешение
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(urp);
 
-            // Глубину берём копией после непрозрачных объектов, без отдельного прохода всей сцены:
-            // иначе URP рисует все скалы дважды
+            // Без отдельного прохода глубины, иначе URP рисует скалы дважды
             var list = so.FindProperty("m_RendererDataList");
             for (int i = 0; list != null && i < list.arraySize; i++)
             {
@@ -370,7 +357,7 @@ public static class BuildDragonLevel
     static float FlightDuration(SplineContainer container) =>
         Mathf.Clamp(container.CalculateLength() / FlightSpeed, 60f, 130f);
 
-    // Меняет только скорость полёта в сцене, без пересборки уровня
+    // Меняет только скорость полёта, без пересборки уровня
     [MenuItem("Tools/Dragon Flight/Apply Flight Speed")]
     static void ApplyFlightSpeed()
     {
@@ -380,7 +367,7 @@ public static class BuildDragonLevel
         Undo.RecordObject(anim, "Flight speed");
         anim.Duration = FlightDuration(anim.Container);
         EditorUtility.SetDirty(anim);
-        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(flight.scene);
+        EditorSceneManager.MarkSceneDirty(flight.scene);
         Debug.Log($"[Dragon Flight] Скорость {FlightSpeed} м/с, полёт {anim.Duration:F0} с");
     }
 
@@ -397,8 +384,10 @@ public static class BuildDragonLevel
         Undo.RecordObject(anim, "Flight path");
         anim.Container = container;
         anim.Duration = FlightDuration(container);
-        anim.Alignment = SplineAnimate.AlignmentMode.None;    // поворот делает FaceAlongPath: без кувырков камеры
+        anim.Alignment = SplineAnimate.AlignmentMode.None;    // поворачивает FaceAlongPath
         if (flight.GetComponent<FaceAlongPath>() == null) Undo.AddComponent<FaceAlongPath>(flight);
+        var tracker = flight.GetComponent<FlightTracker>();
+        if (tracker == null) tracker = Undo.AddComponent<FlightTracker>(flight);
         anim.Loop = SplineAnimate.LoopMode.Once;
         anim.Easing = SplineAnimate.EasingMode.EaseInOut;
         anim.StartOffset = 0f;
@@ -408,7 +397,7 @@ public static class BuildDragonLevel
         flight.transform.position = Path[0];
         flight.transform.rotation = Quaternion.LookRotation(Path[1] - Path[0], Vector3.up);
 
-        var rider = FindDeep(flight.transform, "Rider");
+        var rider = TransformUtils.FindDeep(flight.transform, "Rider");
         if (rider != null && rider.parent != flight.transform)
             Undo.SetTransformParent(rider, flight.transform, "Move Rider to Flight");
         if (rider != null)
@@ -422,10 +411,8 @@ public static class BuildDragonLevel
         if (cam != null && cam.transform.IsChildOf(flight.transform))
         {
             var ct = cam.transform;
-            // VR: камера лежит в «седле» CameraOffset, шлем двигает её относительно седла.
-            // Седло создаётся один раз там, где стояла камера; потом его положение не трогаем,
-            // чтобы подобранная посадка не сбрасывалась при пересборке уровня.
-            var seat = FindDeep(flight.transform, "CameraOffset");
+            // Седло CameraOffset создаётся один раз, потом не трогаем, чтобы не сбить посадку
+            var seat = TransformUtils.FindDeep(flight.transform, "CameraOffset");
             if (seat == null)
             {
                 var seatGo = new GameObject("CameraOffset");
@@ -433,7 +420,7 @@ public static class BuildDragonLevel
                 seat = seatGo.transform;
                 seat.SetParent(ct.parent != null && ct.IsChildOf(flight.transform) ? ct.parent : flight.transform, false);
                 seat.position = ct.position;
-                seat.rotation = flight.transform.rotation;   // ровно по полёту, без наклона
+                seat.rotation = flight.transform.rotation;
             }
             if (ct.parent != seat) Undo.SetTransformParent(ct, seat, "Camera into seat");
             Undo.RecordObject(ct, "Camera pose");
@@ -444,7 +431,6 @@ public static class BuildDragonLevel
             if (cam.GetComponent<VRHeadTracking>() == null) Undo.AddComponent<VRHeadTracking>(cam.gameObject);
         }
 
-        // Анимация полёта: клипы по костям + выбор взмах/планирование/пике по траектории
         var animator = flight.GetComponentInChildren<Animator>();
         if (animator != null)
         {
@@ -458,74 +444,29 @@ public static class BuildDragonLevel
                 var driver = animator.GetComponent<DragonFlightAnimator>();
                 if (driver == null) driver = Undo.AddComponent<DragonFlightAnimator>(animator.gameObject);
                 var dso = new SerializedObject(driver);
-                dso.FindProperty("flight").objectReferenceValue = flight.transform;
+                dso.FindProperty("flight").objectReferenceValue = tracker;
                 dso.ApplyModifiedPropertiesWithoutUndo();
             }
         }
         return flight;
     }
 
-    /// <summary>Капсула FutuRift: наклоны по полёту дракона, в конце трассы возврат в ноль.</summary>
-    const string AudioDir = "Assets/Audio/";
+    const string MusicDir = "Assets/Audio/Music";
 
-    /// <summary>
-    /// Звук полёта на Flight: ветер, море, взмахи, музыка из Assets/Audio/Music (если есть)
-    /// и точки у скал, мимо которых трасса проходит ближе 45 м (для «вжуха»).
-    /// </summary>
-    static void SetupAudio(GameObject flight, List<Vector3> samples, GameObject spire)
+    // Музыка: первый трек из Assets/Audio/Music
+    static void SetupMusic(GameObject flight)
     {
         if (flight == null) return;
-        Physics.SyncTransforms();
-        var points = new List<Vector3>();
-        var dirs = new Vector3[12];
-        for (int k = 0; k < dirs.Length; k++)
-            dirs[k] = Quaternion.Euler(k % 3 == 0 ? 0f : (k % 3 == 1 ? 25f : -25f), k * 30f, 0f) * Vector3.forward;
-        for (int i = 20; i < samples.Count; i += 2)          // начало трассы (стартовый столб) пропускаем
-        {
-            float best = 45f;
-            Vector3 hitPoint = Vector3.zero;
-            foreach (var d in dirs)
-                if (Physics.Raycast(samples[i], d, out var hit, best) &&
-                    (spire == null || !hit.collider.transform.IsChildOf(spire.transform)))
-                {
-                    best = hit.distance;
-                    hitPoint = hit.point;
-                }
-            if (best >= 45f) continue;
-            bool far = true;
-            foreach (var p in points)
-                if ((p - hitPoint).sqrMagnitude < 70f * 70f) { far = false; break; }
-            if (far) points.Add(hitPoint);
-        }
-
-        AudioClip Clip(string n) => AssetDatabase.LoadAssetAtPath<AudioClip>(AudioDir + n);
         var audio = flight.GetComponent<DragonAudio>();
         if (audio == null) audio = Undo.AddComponent<DragonAudio>(flight);
-        var so = new SerializedObject(audio);
-        so.FindProperty("windLow").objectReferenceValue = Clip("Wind_Low_Loop.wav");
-        so.FindProperty("windHigh").objectReferenceValue = Clip("Wind_High_Loop.wav");
-        so.FindProperty("ocean").objectReferenceValue = Clip("Ocean_Loop.wav");
-        so.FindProperty("rockWhoosh").objectReferenceValue = Clip("RockWhoosh.wav");
-        var flaps = so.FindProperty("flaps");
-        flaps.arraySize = 3;
-        for (int i = 0; i < 3; i++) flaps.GetArrayElementAtIndex(i).objectReferenceValue = Clip($"Flap_0{i + 1}.wav");
-        so.FindProperty("dragon").objectReferenceValue = flight.GetComponentInChildren<DragonFlightAnimator>();
-        so.FindProperty("splineAnimate").objectReferenceValue = flight.GetComponent<SplineAnimate>();
-        var pp = so.FindProperty("rockPassPoints");
-        pp.arraySize = points.Count;
-        for (int i = 0; i < points.Count; i++) pp.GetArrayElementAtIndex(i).vector3Value = points[i];
+        if (!AssetDatabase.IsValidFolder(MusicDir)) return;
 
-        // Музыка: первый трек из Assets/Audio/Music (если положили), иначе оставляем выбранный вручную
-        if (AssetDatabase.IsValidFolder(AudioDir + "Music"))
-        {
-            var guids = AssetDatabase.FindAssets("t:AudioClip", new[] { AudioDir + "Music" });
-            if (guids.Length > 0)
-                so.FindProperty("music").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
-        }
+        string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicDir });
+        if (guids.Length == 0) return;
+        var so = new SerializedObject(audio);
+        so.FindProperty("music").objectReferenceValue =
+            AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
         so.ApplyModifiedPropertiesWithoutUndo();
-        Debug.Log($"[Dragon Flight] Звук: {points.Count} пролётов у скал" +
-                  (so.FindProperty("music").objectReferenceValue != null ? ", музыка подключена." : ", музыки нет (положите трек в Assets/Audio/Music)."));
     }
 
     static void SetupCapsule(GameObject root, GameObject flight)
@@ -534,16 +475,16 @@ public static class BuildDragonLevel
         var go = Child(root, "CapsuleMotion");
         var motion = go.AddComponent<DragonFlightMotion>();
         var so = new SerializedObject(motion);
-        so.FindProperty("flight").objectReferenceValue = flight.transform;
+        so.FindProperty("flight").objectReferenceValue = flight.GetComponent<FlightTracker>();
         so.FindProperty("splineAnimate").objectReferenceValue = flight.GetComponent<SplineAnimate>();
         so.ApplyModifiedPropertiesWithoutUndo();
 
-        // Старый SimpleController из плагина не нужен: он слал бы на капсулу сырые углы дракона
+        // SimpleController из плагина заменён скриптом DragonFlightMotion
         foreach (var sc in Object.FindObjectsByType<Futurift.SimpleController>(FindObjectsSortMode.None))
             sc.enabled = false;
     }
 
-    /// <summary>Выключает (не удаляет) грейбокс: кубы, плоскость и старую трассу.</summary>
+    // Выключает (не удаляет) грейбокс: кубы, плоскость и старую трассу
     static void HideGraybox()
     {
         foreach (var go in EditorSceneManager.GetActiveScene().GetRootGameObjects())
@@ -559,7 +500,7 @@ public static class BuildDragonLevel
         }
     }
 
-    /// <summary>Постобработка без свечения: только мягкий тонмаппинг и немного цвета.</summary>
+    // Постобработка: тонмаппинг, немного контраста и виньетка
     static void SetupPost(GameObject root)
     {
         string path = MatDir + "DragonPost.asset";
@@ -610,7 +551,6 @@ public static class BuildDragonLevel
             for (int i = 0; i < shared.Length; i++) shared[i] = m;
             r.sharedMaterials = shared;
         }
-        // Переходы LOD: вблизи полная сетка, издалека упрощённая
         var lg = go.GetComponent<LODGroup>();
         if (lg != null)
         {
@@ -621,7 +561,7 @@ public static class BuildDragonLevel
         }
         else
         {
-            // Без готовых LOD: просто не рисуем объект, когда он совсем маленький на экране
+            // Без готовых LOD: просто не рисуем совсем маленький на экране объект
             lg = go.AddComponent<LODGroup>();
             float cull = model.Contains("Tree") ? 0.025f : 0.003f;
             lg.SetLODs(new[] { new LOD(cull, go.GetComponentsInChildren<Renderer>()) });
@@ -640,23 +580,6 @@ public static class BuildDragonLevel
     }
 
     // ---------- Импорт и материалы ----------
-
-    /// <summary>Убирает самодельные модели, птиц и лишние материалы прошлой версии (в корзину).</summary>
-    static void CleanupOldAssets()
-    {
-        string[] trash =
-        {
-            "Assets/Environment/Models", "Assets/Scripts/SeagullFlock.cs",
-            MatDir + "Env_Gull.mat", MatDir + "Env_Cloud.mat", MatDir + "Env_Lamp.mat", MatDir + "Env_Red.mat",
-            MatDir + "Env_White.mat", MatDir + "Env_Wood.mat", MatDir + "Env_Foam.mat", MatDir + "Env_Pine.mat",
-            MatDir + "Env_Grass.mat", MatDir + "Env_Bark.mat", MatDir + "Env_RockDark.mat", MatDir + "Env_RockLight.mat",
-            MatDir + "Env_Wet.mat", MatDir + "Env_Rock.mat",
-            "Assets/Environment/Shaders/StylizedWater.shader",
-        };
-        foreach (var p in trash)
-            if (AssetDatabase.IsValidFolder(p) || AssetDatabase.LoadMainAssetAtPath(p) != null)
-                AssetDatabase.MoveAssetToTrash(p);
-    }
 
     static void ConfigureImports()
     {
@@ -728,7 +651,7 @@ public static class BuildDragonLevel
         var waterFoam = AssetDatabase.LoadAssetAtPath<Texture2D>(WaterTexDir + "Water_Foam.png");
         if (d["Ocean"].HasProperty("_NormalMap")) d["Ocean"].SetTexture("_NormalMap", waterNormal);
         if (d["Ocean"].HasProperty("_FoamTex")) d["Ocean"].SetTexture("_FoamTex", waterFoam);
-        // Мягче рябь и блик: в шлеме мелкие белые искры мерцают
+        // Мягче рябь и блик: в шлеме мелкие искры мерцают
         if (d["Ocean"].HasProperty("_NormalScale")) d["Ocean"].SetFloat("_NormalScale", 0.35f);
         if (d["Ocean"].HasProperty("_NormalTiling")) d["Ocean"].SetFloat("_NormalTiling", 22f);
         if (d["Ocean"].HasProperty("_SpecularStrength")) d["Ocean"].SetFloat("_SpecularStrength", 0.8f);
@@ -742,7 +665,7 @@ public static class BuildDragonLevel
             sky = new Material(Shader.Find("Skybox/Procedural"));
             AssetDatabase.CreateAsset(sky, skyPath);
         }
-        // Небо без зелёной полосы у горизонта; низ неба в цвет тумана, чтобы за краем моря не было тёмной линии
+        // Низ неба в цвет тумана, чтобы у горизонта не было тёмной полосы
         sky.SetFloat("_SunSize", 0.04f);
         sky.SetFloat("_SunSizeConvergence", 6f);
         sky.SetFloat("_AtmosphereThickness", 0.75f);
@@ -769,8 +692,7 @@ public static class BuildDragonLevel
             m.SetFloat("_OcclusionStrength", 1f);
             m.EnableKeyword("_OCCLUSIONMAP");
         }
-        // Мелкая детализация вблизи: та же карта нормалей, повторённая много раз.
-        // Скалы растянуты в 3–6 раз, без этого вблизи они выглядят мыльными.
+        // Детальная нормаль: та же карта, повторённая 6 раз, чтобы вблизи скалы не были мыльными
         if (Tex(prefix + "_Normal") is { } n)
         {
             m.SetTexture("_DetailNormalMap", n);
@@ -841,17 +763,6 @@ public static class BuildDragonLevel
         foreach (var o in occupied)
             if (Vector2.Distance(o.c, c) < (o.r + r) * 0.85f) return true;
         return false;
-    }
-
-    static Transform FindDeep(Transform t, string name)
-    {
-        if (t.name == name) return t;
-        foreach (Transform c in t)
-        {
-            var r = FindDeep(c, name);
-            if (r != null) return r;
-        }
-        return null;
     }
 
     static GameObject Child(GameObject parent, string name)

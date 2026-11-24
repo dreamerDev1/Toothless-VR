@@ -1,37 +1,39 @@
 using UnityEngine;
 
-/// <summary>
-/// Разворачивает объект (Flight) носом по направлению движения, держа «верх» всегда вверх.
-/// Нужен потому, что в Spline Animate режим World не поддерживается,
-/// а режим Spline Element может заваливать горизонт.
-/// </summary>
+// Поворачивает Flight носом по направлению движения, горизонт всегда ровный.
+// Spline Animate сам так не умеет: его режимы либо не поворачивают, либо заваливают горизонт.
 public class FaceAlongPath : MonoBehaviour
 {
-    [Tooltip("Плавность поворота, сек. Больше = мягче повороты")]
     [SerializeField] private float smoothTime = 0.25f;
-    [Tooltip("Ограничение наклона носа вверх/вниз, градусы")]
-    [SerializeField] private float maxPitch = 45f;
+    [SerializeField] private float maxPitch = 45f;   // чтобы камера не смотрела отвесно вниз
 
-    private Vector3 _lastPos;
-    private bool _initialized;
+    private Vector3 _lastPosition;
+    private bool _hasLastFrame;
 
-    private void OnEnable() => _initialized = false;
+    private void OnEnable()
+    {
+        _hasLastFrame = false;
+    }
 
     private void LateUpdate()
     {
-        Vector3 pos = transform.position;
-        if (!_initialized) { _lastPos = pos; _initialized = true; return; }
+        Vector3 position = transform.position;
+        if (!_hasLastFrame)
+        {
+            _lastPosition = position;
+            _hasLastFrame = true;
+            return;
+        }
 
-        Vector3 delta = pos - _lastPos;
-        _lastPos = pos;
+        Vector3 delta = position - _lastPosition;
+        _lastPosition = position;
         if (delta.sqrMagnitude < 1e-6f || Time.deltaTime <= 0f) return;
 
-        // Ограничиваем крутизну, чтобы камера не смотрела отвесно вниз
         Vector3 flat = new Vector3(delta.x, 0f, delta.z);
+        if (flat.sqrMagnitude < 1e-6f) flat = transform.forward;
         float pitch = Mathf.Atan2(delta.y, flat.magnitude) * Mathf.Rad2Deg;
         pitch = Mathf.Clamp(pitch, -maxPitch, maxPitch);
-        Quaternion target = Quaternion.LookRotation(flat.sqrMagnitude > 1e-6f ? flat : transform.forward, Vector3.up)
-                            * Quaternion.Euler(-pitch, 0f, 0f);
+        Quaternion target = Quaternion.LookRotation(flat, Vector3.up) * Quaternion.Euler(-pitch, 0f, 0f);
 
         float k = 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, smoothTime));
         transform.rotation = Quaternion.Slerp(transform.rotation, target, k);

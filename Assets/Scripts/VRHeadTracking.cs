@@ -5,72 +5,78 @@ using UnityEngine.XR;
 using UnityEngine.InputSystem;
 #endif
 
-/// <summary>
-/// Голова игрока в VR, игрок сидит на драконе. Вешается на камеру (Main Camera), которая лежит
-/// внутри объекта-«седла» (CameraOffset) на драконе. Шлем вращает и немного сдвигает камеру
-/// относительно седла. Сидячий режим: при старте и по клавише R взгляд выравнивается вперёд
-/// по полёту, голова ставится ровно в седло.
-/// Клавиши для подбора посадки (в Play, в шлеме): стрелки вверх/вниз — вперёд/назад,
-/// PageUp/PageDown — выше/ниже, стрелки влево/вправо — вбок. Итог печатается в консоль:
-/// перенесите его в Local Position объекта CameraOffset после выхода из Play.
-/// Без шлема (обычный Play) скрипт ничего не делает, камера просто стоит в седле.
-/// </summary>
+// Голова игрока в VR. Висит на камере внутри седла CameraOffset: шлем поворачивает и сдвигает
+// камеру относительно седла. Через секунду после старта и по клавише R взгляд выравнивается вперёд.
+// Стрелки и PageUp/PageDown двигают седло, итог печатается в консоль.
 [DisallowMultipleComponent]
 public class VRHeadTracking : MonoBehaviour
 {
-    [Tooltip("Через сколько секунд после старта автоматически выровнять взгляд вперёд")]
-    [SerializeField] private float autoRecenterDelay = 1.0f;
-    [Tooltip("Шаг подстройки посадки клавишами, м")]
+    [SerializeField] private float autoRecenterDelay = 1f;
     [SerializeField] private float seatStep = 0.05f;
 
     private Quaternion _yawFix = Quaternion.identity;
-    private Vector3 _posFix;
+    private Vector3 _positionFix;
     private bool _centered;
     private float _startTime;
-    private readonly List<XRInputSubsystem> _subsystems = new();
+    private readonly List<XRInputSubsystem> _subsystems = new List<XRInputSubsystem>();
 
     private void OnEnable()
     {
         _startTime = Time.time;
         _centered = false;
-        Application.onBeforeRender += ApplyPose;
-        SetSeatedOrigin();
+        Application.onBeforeRender += ApplyHeadPose;
+        SetSeatedMode();
     }
 
-    private void OnDisable() => Application.onBeforeRender -= ApplyPose;
-
-    private void SetSeatedOrigin()
+    private void OnDisable()
     {
-        SubsystemManager.GetSubsystems(_subsystems);
-        foreach (var s in _subsystems) s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Device);
-    }
-
-    private static bool TryGetHead(out Vector3 pos, out Quaternion rot)
-    {
-        var head = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
-        pos = default;
-        rot = Quaternion.identity;
-        return head.isValid &&
-               head.TryGetFeatureValue(UnityEngine.XR.CommonUsages.centerEyePosition, out pos) &&
-               head.TryGetFeatureValue(UnityEngine.XR.CommonUsages.centerEyeRotation, out rot);
-    }
-
-    /// <summary>Выровнять взгляд вперёд по полёту и поставить голову в седло.</summary>
-    public void Recenter()
-    {
-        if (!TryGetHead(out var pos, out var rot)) return;
-        _yawFix = Quaternion.Euler(0f, -rot.eulerAngles.y, 0f);
-        _posFix = -(_yawFix * pos);
-        _centered = true;
+        Application.onBeforeRender -= ApplyHeadPose;
     }
 
     private void Update()
     {
-        if (_subsystems.Count == 0) SetSeatedOrigin();
+        if (_subsystems.Count == 0) SetSeatedMode();
         if (!_centered && Time.time - _startTime > autoRecenterDelay) Recenter();
+        HandleKeyboard();
+        ApplyHeadPose();
+    }
 
+    public void Recenter()
+    {
+        if (!TryGetHead(out Vector3 position, out Quaternion rotation)) return;
+        _yawFix = Quaternion.Euler(0f, -rotation.eulerAngles.y, 0f);
+        _positionFix = -(_yawFix * position);
+        _centered = true;
+    }
+
+    private void SetSeatedMode()
+    {
+        SubsystemManager.GetSubsystems(_subsystems);
+        foreach (var s in _subsystems)
+            s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Device);
+    }
+
+    private void ApplyHeadPose()
+    {
+        if (!TryGetHead(out Vector3 position, out Quaternion rotation)) return;
+        transform.localPosition = _yawFix * position + _positionFix;
+        transform.localRotation = _yawFix * rotation;
+    }
+
+    private static bool TryGetHead(out Vector3 position, out Quaternion rotation)
+    {
+        position = Vector3.zero;
+        rotation = Quaternion.identity;
+        var head = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
+        return head.isValid
+            && head.TryGetFeatureValue(UnityEngine.XR.CommonUsages.centerEyePosition, out position)
+            && head.TryGetFeatureValue(UnityEngine.XR.CommonUsages.centerEyeRotation, out rotation);
+    }
+
+    private void HandleKeyboard()
+    {
 #if ENABLE_INPUT_SYSTEM
-        var kb = Keyboard.current;
+        Keyboard kb = Keyboard.current;
         if (kb == null) return;
         if (kb.rKey.wasPressedThisFrame) Recenter();
 
@@ -81,20 +87,13 @@ public class VRHeadTracking : MonoBehaviour
         if (kb.leftArrowKey.wasPressedThisFrame) move.x -= seatStep;
         if (kb.pageUpKey.wasPressedThisFrame) move.y += seatStep;
         if (kb.pageDownKey.wasPressedThisFrame) move.y -= seatStep;
+
         if (move != Vector3.zero && transform.parent != null)
         {
             transform.parent.localPosition += move;
-            var p = transform.parent.localPosition;
-            Debug.Log($"[VR] Седло CameraOffset: Local Position = ({p.x:F2}, {p.y:F2}, {p.z:F2})");
+            Vector3 p = transform.parent.localPosition;
+            Debug.Log($"[VR] CameraOffset Local Position = ({p.x:F2}, {p.y:F2}, {p.z:F2})");
         }
 #endif
-        ApplyPose();
-    }
-
-    private void ApplyPose()
-    {
-        if (!TryGetHead(out var pos, out var rot)) return;
-        transform.localPosition = _yawFix * pos + _posFix;
-        transform.localRotation = _yawFix * rot;
     }
 }

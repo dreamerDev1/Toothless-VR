@@ -45,6 +45,7 @@ Material:
     - _NormalTiling: 22
     - _ReflectionStrength: 0.85
     - _RefractionStrength: 0.025
+    - _RippleDistance: 600
     - _Smoothness: 0.86
     - _SpecularStrength: 0.8
     - _WaveSpeed: 1
