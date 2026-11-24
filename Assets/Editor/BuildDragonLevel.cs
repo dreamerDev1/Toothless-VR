@@ -183,20 +183,23 @@ public static class BuildDragonLevel
 
         SetupAudio(flight);
 
-        // Тени только рядом с трассой; коллайдеры нужны были только для расстановки
+        // Тени только рядом с трассой. Коллайдеры скал остаются: по ним свободный полёт облетает скалы
         foreach (var r in rocksRoot.GetComponentsInChildren<MeshRenderer>())
             if (MinHorizontalDistance(samples, r.bounds.center) - r.bounds.extents.magnitude * 0.5f > ShadowNearPath)
                 r.shadowCastingMode = ShadowCastingMode.Off;
         foreach (var r in boulderRoot.GetComponentsInChildren<MeshRenderer>())
             if (MinHorizontalDistance(samples, r.bounds.center) > 150f)
                 r.shadowCastingMode = ShadowCastingMode.Off;
-        foreach (var c in root.GetComponentsInChildren<MeshCollider>()) Object.DestroyImmediate(c);
 
         SetupAtmosphere(mats);
         SetupPost(root);
         SetupCapsule(root, flight);
         HideGraybox();
-        if (flight != null) BuildWind.Build();
+        if (flight != null)
+        {
+            BuildWind.Build();
+            BuildGame.Build();
+        }
 
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
         Selection.activeGameObject = root;

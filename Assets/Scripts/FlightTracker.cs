@@ -19,7 +19,14 @@ public class FlightTracker : MonoBehaviour
 
     private void OnEnable()
     {
+        ResetTracking();
+    }
+
+    // После телепорта дракона: иначе скачок положения посчитается огромной скоростью
+    public void ResetTracking()
+    {
         _hasLastFrame = false;
+        Speed = Slope = ClimbRate = TurnRate = Acceleration = 0f;
     }
 
     private void LateUpdate()

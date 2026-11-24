@@ -79,6 +79,11 @@ public class DragonFlightMotion : MonoBehaviour
         _returningToNeutral = true;
     }
 
+    public void FollowFlight()
+    {
+        _returningToNeutral = false;
+    }
+
     private void LateUpdate()
     {
         if (flight == null || Time.deltaTime <= 0f) return;

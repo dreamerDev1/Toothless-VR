@@ -2,6 +2,7 @@ using UnityEngine;
 
 // Звук полёта: музыка и ветер из пакета Vefects.
 // Ветер в два слоя: ровный фон и порывы, которые громче на скорости и в пике.
+// Музыку запускает GameFlow (PlayMusic), без него — сама при старте.
 [RequireComponent(typeof(FlightTracker))]
 public class DragonAudio : MonoBehaviour
 {
@@ -21,43 +22,67 @@ public class DragonAudio : MonoBehaviour
 
     private FlightTracker _flight;
     private AudioSource _music, _bed, _gusts;
-    private float _playTime;
+    private float _musicTime, _windTime;
+    private float _musicFadeOut;   // 0 = не затухает
 
     private void Start()
     {
         _flight = GetComponent<FlightTracker>();
-
-        if (music != null)
-        {
-            _music = CreateSource(music, false);
-            _music.time = Mathf.Clamp(musicStartTime, 0f, music.length - 1f);
-            _music.Play();
-        }
+        if (music != null) _music = CreateSource(music, false);
         _bed = CreateLoop(windBed);
         _gusts = CreateLoop(windGusts);
+
+        if (FindAnyObjectByType<GameFlow>() == null) PlayMusic();
+    }
+
+    public void PlayMusic()
+    {
+        if (_music == null) return;
+        _music.time = Mathf.Clamp(musicStartTime, 0f, music.length - 1f);
+        _music.volume = 0f;
+        _music.Play();
+        _musicTime = 0f;
+        _musicFadeOut = 0f;
+    }
+
+    public void StopMusic(float fadeTime)
+    {
+        _musicFadeOut = Mathf.Max(0.01f, fadeTime);
     }
 
     private void Update()
     {
         float dt = Time.deltaTime;
-        _playTime += dt;
-        float fadeIn = musicFadeIn > 0f ? Mathf.Clamp01(_playTime / musicFadeIn) : 1f;
+        _musicTime += dt;
+        _windTime += dt;
 
-        if (_music != null)
-            _music.volume = musicVolume * fadeIn;
+        if (_music != null && _music.isPlaying)
+        {
+            if (_musicFadeOut > 0f)
+            {
+                _music.volume = Mathf.MoveTowards(_music.volume, 0f, musicVolume * dt / _musicFadeOut);
+                if (_music.volume <= 0f) _music.Stop();
+            }
+            else
+            {
+                float fadeIn = musicFadeIn > 0f ? Mathf.Clamp01(_musicTime / musicFadeIn) : 1f;
+                _music.volume = musicVolume * fadeIn;
+            }
+        }
 
+        float windFade = Mathf.Clamp01(_windTime / 2f);
         float speed01 = Mathf.Clamp01(_flight.Speed / speedForFull);
         float dive01 = Mathf.Clamp01(-_flight.Slope / diveFullAngle);
         float k = 1f - Mathf.Exp(-2f * dt);   // плавное изменение громкости
 
         if (_bed != null)
         {
-            float target = windBedVolume * fadeIn * Mathf.Lerp(0.4f, 1f, speed01);
+            float target = windBedVolume * windFade * Mathf.Lerp(0.4f, 1f, speed01);
             _bed.volume = Mathf.Lerp(_bed.volume, target, k);
         }
         if (_gusts != null)
         {
-            float target = windGustsVolume * fadeIn * Mathf.Clamp01(speed01 * speed01 * 0.6f + dive01 * 0.5f);
+            float target = windGustsVolume * windFade * Mathf.Clamp01(speed01 * speed01 * 0.6f + dive01 * 0.5f);
             _gusts.volume = Mathf.Lerp(_gusts.volume, target, k);
             _gusts.pitch = 0.9f + 0.15f * speed01 + 0.1f * dive01;
         }

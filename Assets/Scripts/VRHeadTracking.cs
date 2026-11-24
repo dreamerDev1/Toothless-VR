@@ -41,6 +41,17 @@ public class VRHeadTracking : MonoBehaviour
         ApplyHeadPose();
     }
 
+    // Перевод из пространства трекинга шлема в оси седла (для контроллеров)
+    public Vector3 TrackingToSeat(Vector3 position)
+    {
+        return _yawFix * position + _positionFix;
+    }
+
+    public Quaternion TrackingToSeat(Quaternion rotation)
+    {
+        return _yawFix * rotation;
+    }
+
     public void Recenter()
     {
         if (!TryGetHead(out Vector3 position, out Quaternion rotation)) return;
