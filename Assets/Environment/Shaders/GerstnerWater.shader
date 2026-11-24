@@ -27,6 +27,7 @@ Shader "Dragon/GerstnerWater"
         _NormalScale ("Ripple Strength", Range(0, 2)) = 0.55
         _NormalTiling ("Ripple Size (m)", Float) = 16
         _NormalSpeed ("Ripple Speed", Float) = 0.8
+        _RippleDistance ("Ripple Distance (m)", Float) = 600
 
         [Header(Foam)]
         [NoScaleOffset] _FoamTex ("Foam Noise", 2D) = "white" {}
@@ -78,6 +79,7 @@ Shader "Dragon/GerstnerWater"
                 float _NormalScale;
                 float _NormalTiling;
                 float _NormalSpeed;
+                float _RippleDistance;
                 float _FoamTiling;
                 half4 _FoamColor;
                 float _CrestFoam;
@@ -174,36 +176,62 @@ Shader "Dragon/GerstnerWater"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
 
-                // --- Нормаль: крупные волны (из вершины, сетка у камеры густая) + две бегущие ряби ---
+                // производные считаем до ветвления: внутри него текстуры читаем через GRAD/LOD
+                float2 uv = i.positionWS.xz / _NormalTiling;
+                float2 uvDx = ddx(uv), uvDy = ddy(uv);
+                float2 fuv = i.baseXZ / _FoamTiling;
+                float2 fDx = ddx(fuv), fDy = ddy(fuv);
+
+                // --- Даль, полностью ушедшая в туман: сразу цвет тумана, без расчётов ---
+                #if defined(FOG_LINEAR) || defined(FOG_EXP) || defined(FOG_EXP2)
+                [branch] if (ComputeFogIntensity(i.fogFactor) < 0.01)
+                    return half4(unity_FogColor.rgb, 1);
+                #endif
+
+                // --- Нормаль: крупные волны (из вершины) + рябь только там, где её видно ---
                 float3 waveN = normalize(i.normalJac.xyz);
                 float jac = i.normalJac.w;
-
                 float viewDist = distance(GetCameraPositionWS(), i.positionWS);
-                float2 uv = i.positionWS.xz / _NormalTiling;
-                float tt = _Time.y * _NormalSpeed / _NormalTiling;
-                half3 n1 = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv + float2(tt, tt * 0.4)), _NormalScale);
-                half3 n2 = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv * 0.43 + float2(-tt * 0.55, tt * 0.8)), _NormalScale);
-                half2 ripple = (n1.xy + n2.xy) * saturate(1.0 - viewDist / 900.0);
+
+                half2 ripple = 0;
+                [branch] if (viewDist < _RippleDistance)
+                {
+                    float tt = _Time.y * _NormalSpeed / _NormalTiling;
+                    half3 n1 = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv + float2(tt, tt * 0.4), uvDx, uvDy), _NormalScale);
+                    half3 n2 = UnpackNormalScale(SAMPLE_TEXTURE2D_GRAD(_NormalMap, sampler_NormalMap, uv * 0.43 + float2(-tt * 0.55, tt * 0.8), uvDx * 0.43, uvDy * 0.43), _NormalScale);
+                    ripple = (n1.xy + n2.xy) * saturate(1.0 - viewDist / _RippleDistance);
+                }
                 float3 N = normalize(float3(waveN.x + ripple.x, waveN.y, waveN.z + ripple.y));
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
-
-                // --- Глубина под водой и преломление ---
-                float2 suv = i.screenPos.xy / i.screenPos.w;
-                float surfaceDepth = i.screenPos.w;
-                float depth = LinearEyeDepth(SampleSceneDepth(suv), _ZBufferParams) - surfaceDepth;
-                float2 ruv = suv + N.xz * _RefractionStrength * saturate(depth / 3.0);
-                float rDepth = LinearEyeDepth(SampleSceneDepth(ruv), _ZBufferParams) - surfaceDepth;
-                if (rDepth < 0) { ruv = suv; rDepth = depth; }   // не «преломлять» то, что над водой
-                half3 sceneCol = SampleSceneColor(ruv);
 
                 Light sun = GetMainLight();
                 half3 ambient = SampleSH(float3(0, 1, 0));
                 float NdotL = saturate(dot(N, sun.direction));
 
-                float transmit = exp(-max(rDepth, 0) / _Clarity);
+                // --- Глубина под водой: одна выборка всегда (цвет и пена у скал) ---
+                float2 suv = i.screenPos.xy / i.screenPos.w;
+                float surfaceDepth = i.screenPos.w;
+                float rawDepth = SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_CameraDepthTexture, UnityStereoTransformScreenSpaceTex(suv), 0).r;
+                float depth = LinearEyeDepth(rawDepth, _ZBufferParams) - surfaceDepth;
+
+                // Преломление — только на мелководье, где под водой действительно видны камни.
+                // На открытой воде под поверхностью ничего нет: копию сцены там не читаем.
+                float transmit = exp(-max(depth, 0) / _Clarity);
                 half3 body = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(transmit * 1.5));
                 body *= ambient + sun.color * (0.25 + 0.35 * NdotL);
-                half3 col = lerp(body, sceneCol * _ShallowColor.rgb * 1.6, transmit * transmit);
+                half3 col = body;
+                [branch] if (transmit > 0.02)
+                {
+                    float2 ruv = suv + N.xz * _RefractionStrength * saturate(depth / 3.0);
+                    float rRaw = SAMPLE_TEXTURE2D_X_LOD(_CameraDepthTexture, sampler_CameraDepthTexture, UnityStereoTransformScreenSpaceTex(ruv), 0).r;
+                    float rDepth = LinearEyeDepth(rRaw, _ZBufferParams) - surfaceDepth;
+                    if (rDepth < 0) { ruv = suv; rDepth = depth; }   // не «преломлять» то, что над водой
+                    half3 sceneCol = SAMPLE_TEXTURE2D_X_LOD(_CameraOpaqueTexture, sampler_CameraOpaqueTexture, UnityStereoTransformScreenSpaceTex(ruv), 0).rgb;
+                    float tr = exp(-max(rDepth, 0) / _Clarity);
+                    half3 rbody = lerp(_DeepColor.rgb, _ShallowColor.rgb, saturate(tr * 1.5));
+                    rbody *= ambient + sun.color * (0.25 + 0.35 * NdotL);
+                    col = lerp(rbody, sceneCol * _ShallowColor.rgb * 1.6, tr * tr);
+                }
 
                 // --- Отражение неба (Френель) и блик солнца ---
                 float fresnel = 0.02 + 0.98 * pow(1.0 - saturate(dot(N, V)), 5.0);
@@ -213,15 +241,18 @@ Shader "Dragon/GerstnerWater"
                 float3 H = normalize(sun.direction + V);
                 float spec = pow(saturate(dot(N, H)), exp2(10.0 * _Smoothness + 1.0)) * _SpecularStrength;
 
-                // --- Пена: на гребнях и у скал ---
-                float2 fuv = i.baseXZ / _FoamTiling;
-                half noise = SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, fuv + _Time.y * 0.015).r;
-                noise = noise * 0.65 + SAMPLE_TEXTURE2D(_FoamTex, sampler_FoamTex, fuv * 0.37 - _Time.y * 0.01).r * 0.35;
+                // --- Пена: текстуру читаем только там, где пена может быть ---
                 float crest = saturate((1.0 - jac) - _CrestFoamThreshold) * _CrestFoam * i.fade;
                 float edge = saturate(1.0 - depth / _EdgeFoamDistance) * _EdgeFoam;
                 edge *= 0.75 + 0.25 * sin(depth * 4.0 - _Time.y * 2.0);   // набегающие полосы у камней
                 float mask = saturate(crest + edge);
-                float foam = smoothstep(1.0 - mask, 1.0 - mask + 0.2, noise) * step(0.001, mask);
+                float foam = 0;
+                [branch] if (mask > 0.001)
+                {
+                    half noise = SAMPLE_TEXTURE2D_GRAD(_FoamTex, sampler_FoamTex, fuv + _Time.y * 0.015, fDx, fDy).r;
+                    noise = noise * 0.65 + SAMPLE_TEXTURE2D_GRAD(_FoamTex, sampler_FoamTex, fuv * 0.37 - _Time.y * 0.01, fDx * 0.37, fDy * 0.37).r * 0.35;
+                    foam = smoothstep(1.0 - mask, 1.0 - mask + 0.2, noise);
+                }
                 half3 foamCol = _FoamColor.rgb * (ambient + sun.color * (0.4 + 0.6 * NdotL));
 
                 col += sun.color * spec * (1.0 - foam);

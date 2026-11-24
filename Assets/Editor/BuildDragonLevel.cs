@@ -20,7 +20,7 @@ public static class BuildDragonLevel
     const string MatDir = "Assets/Environment/Materials/";
     const string WaterTexDir = "Assets/Environment/Textures/";
     const string RootName = "DragonLevel";
-    const float FlightSpeed = 14f;        // м/с, из него считается длительность полёта
+    public const float FlightSpeed = 17f; // м/с, из него считается длительность полёта (было 14)
     const float Clearance = 24f;          // минимум от трассы до скал вдоль маршрута, м
     const float ShadowNearPath = 250f;    // тени только у объектов рядом с трассой (оптимизация)
 
@@ -367,6 +367,23 @@ public static class BuildDragonLevel
         }
     }
 
+    static float FlightDuration(SplineContainer container) =>
+        Mathf.Clamp(container.CalculateLength() / FlightSpeed, 60f, 130f);
+
+    // Меняет только скорость полёта в сцене, без пересборки уровня
+    [MenuItem("Tools/Dragon Flight/Apply Flight Speed")]
+    static void ApplyFlightSpeed()
+    {
+        var flight = GameObject.Find("Flight");
+        var anim = flight != null ? flight.GetComponent<SplineAnimate>() : null;
+        if (anim == null || anim.Container == null) { Debug.LogError("[Dragon Flight] Нет Flight с SplineAnimate — запустите Build Level"); return; }
+        Undo.RecordObject(anim, "Flight speed");
+        anim.Duration = FlightDuration(anim.Container);
+        EditorUtility.SetDirty(anim);
+        UnityEditor.SceneManagement.EditorSceneManager.MarkSceneDirty(flight.scene);
+        Debug.Log($"[Dragon Flight] Скорость {FlightSpeed} м/с, полёт {anim.Duration:F0} с");
+    }
+
     static GameObject SetupFlight(SplineContainer container)
     {
         var flight = GameObject.Find("Flight");
@@ -379,7 +396,7 @@ public static class BuildDragonLevel
         if (anim == null) anim = Undo.AddComponent<SplineAnimate>(flight);
         Undo.RecordObject(anim, "Flight path");
         anim.Container = container;
-        anim.Duration = Mathf.Clamp(container.CalculateLength() / FlightSpeed, 70f, 130f);
+        anim.Duration = FlightDuration(container);
         anim.Alignment = SplineAnimate.AlignmentMode.None;    // поворот делает FaceAlongPath: без кувырков камеры
         if (flight.GetComponent<FaceAlongPath>() == null) Undo.AddComponent<FaceAlongPath>(flight);
         anim.Loop = SplineAnimate.LoopMode.Once;
