@@ -6203,7 +6203,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -13806,7 +13806,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc769a20dca823c42808e943b71c1324, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DragonAudio
-  music: {fileID: 8300000, guid: 63022ced5793dd74ea800990fbff37d8, type: 3}
+  music: {fileID: 8300000, guid: e8ca4a39c0ad53343b3d3d27c386c8c6, type: 3}
   musicVolume: 0.55
   musicFadeIn: 3
   musicStartTime: 0
@@ -24547,7 +24547,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
@@ -57257,7 +57257,7 @@ MonoBehaviour:
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
-    m_MaxSize: 40
+    m_MaxSize: 50
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1

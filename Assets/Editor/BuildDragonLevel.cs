@@ -488,10 +488,16 @@ public static class BuildDragonLevel
         var so = new SerializedObject(audio);
         if (AssetDatabase.IsValidFolder(MusicDir))
         {
-            string[] guids = AssetDatabase.FindAssets("t:AudioClip", new[] { MusicDir });
-            if (guids.Length > 0)
-                so.FindProperty("music").objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guids[0]));
+            // Первый трек по алфавиту, играет с начала
+            var paths = new List<string>();
+            foreach (string guid in AssetDatabase.FindAssets("t:AudioClip", new[] { MusicDir }))
+                paths.Add(AssetDatabase.GUIDToAssetPath(guid));
+            paths.Sort(System.StringComparer.Ordinal);
+            if (paths.Count > 0)
+            {
+                so.FindProperty("music").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>(paths[0]);
+                so.FindProperty("musicStartTime").floatValue = 0f;
+            }
         }
         so.FindProperty("windBed").objectReferenceValue =
             AssetDatabase.LoadAssetAtPath<AudioClip>(WindSfxDir + "SFX_Vefects_Wind_VFX_Wind_Environmental_Loop_01.wav");

@@ -28,7 +28,7 @@ public class DragonAudio : MonoBehaviour
     private void Start()
     {
         _flight = GetComponent<FlightTracker>();
-        if (music != null) _music = CreateSource(music, false);
+        if (music != null) _music = CreateSource(music, true);   // по кругу: полёт может быть длиннее трека
         _bed = CreateLoop(windBed);
         _gusts = CreateLoop(windGusts);
 
