@@ -108,9 +108,10 @@ public class DragonFlightMotion : MonoBehaviour
 
         if (_controller != null && _running)
         {
-            // В плагине +Pitch = нос вниз, +Roll = крен влево, поэтому знаки обратные
+            // В плагине +Pitch = нос вниз, поэтому знак обратный.
+            // Крен (ось Z) на капсуле совпадает с нашим знаком: проверено на занятии
             _controller.Pitch = invertPitch ? _pitch : -_pitch;
-            _controller.Roll = invertRoll ? _roll : -_roll;
+            _controller.Roll = invertRoll ? -_roll : _roll;
         }
     }
 
