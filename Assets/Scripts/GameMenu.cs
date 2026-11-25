@@ -5,17 +5,17 @@ using UnityEngine.UI;
 using UnityEngine.InputSystem;
 #endif
 
-// Меню в мире перед игроком. Кнопки выбираются лучом из контроллера и курком,
-// без шлема — мышкой или клавишами 1, 2, Esc.
+// Меню в мире перед игроком. Кнопка, на которую направлен контроллер, подсвечивается
+// и чуть увеличивается, курок её нажимает. Без шлема — мышка или клавиши 1, 2, Esc.
 public class GameMenu : MonoBehaviour
 {
     [SerializeField] private VRHeadTracking head;
     [SerializeField] private Collider routeButton;
     [SerializeField] private Collider freeButton;
     [SerializeField] private Collider quitButton;
-    [SerializeField] private LineRenderer ray;
-    [SerializeField] private Color normalColor = new Color(0.12f, 0.14f, 0.18f, 0.9f);
-    [SerializeField] private Color hoverColor = new Color(0.25f, 0.45f, 0.65f, 0.95f);
+    [SerializeField] private Color normalColor = new Color(0.82f, 0.82f, 0.82f, 1f);
+    [SerializeField] private Color hoverColor = Color.white;
+    [SerializeField] private float hoverScale = 1.06f;
 
     public event Action RouteChosen;
     public event Action FreeChosen;
@@ -26,7 +26,6 @@ public class GameMenu : MonoBehaviour
     public void Show(bool visible)
     {
         gameObject.SetActive(visible);
-        if (ray != null) ray.enabled = false;
     }
 
     private void Update()
@@ -36,22 +35,18 @@ public class GameMenu : MonoBehaviour
 
         if (TryGetControllerRay(out Ray controllerRay, out bool triggerDown))
         {
-            hovered = Pick(controllerRay, out Vector3 end);
-            ray.enabled = true;
-            ray.SetPosition(0, controllerRay.origin);
-            ray.SetPosition(1, hovered != null ? end : controllerRay.origin + controllerRay.direction * 3f);
+            hovered = Pick(controllerRay);
             click = triggerDown && !_triggerWasDown;
             _triggerWasDown = triggerDown;
         }
         else
         {
-            ray.enabled = false;
 #if ENABLE_INPUT_SYSTEM
             Mouse mouse = Mouse.current;
             Camera cam = Camera.main;
             if (mouse != null && cam != null)
             {
-                hovered = Pick(cam.ScreenPointToRay(mouse.position.ReadValue()), out _);
+                hovered = Pick(cam.ScreenPointToRay(mouse.position.ReadValue()));
                 click = mouse.leftButton.wasPressedThisFrame;
             }
             Keyboard kb = Keyboard.current;
@@ -74,7 +69,7 @@ public class GameMenu : MonoBehaviour
         else if (hovered == quitButton) QuitChosen?.Invoke();
     }
 
-    // Луч из правого контроллера (если его нет — из левого)
+    // Направление правого контроллера (если его нет — левого)
     private bool TryGetControllerRay(out Ray result, out bool triggerDown)
     {
         result = default;
@@ -94,24 +89,21 @@ public class GameMenu : MonoBehaviour
         return true;
     }
 
-    private Collider Pick(Ray r, out Vector3 point)
+    private Collider Pick(Ray r)
     {
-        point = Vector3.zero;
         foreach (var c in new[] { routeButton, freeButton, quitButton })
-        {
-            if (c != null && c.Raycast(r, out RaycastHit hit, 10f))
-            {
-                point = hit.point;
+            if (c != null && c.Raycast(r, out _, 10f))
                 return c;
-            }
-        }
         return null;
     }
 
     private void Highlight(Collider button, Collider hovered)
     {
         if (button == null) return;
+        bool on = button == hovered;
         var image = button.GetComponent<Image>();
-        if (image != null) image.color = button == hovered ? hoverColor : normalColor;
+        if (image != null) image.color = on ? hoverColor : normalColor;
+        float scale = Mathf.MoveTowards(button.transform.localScale.x, on ? hoverScale : 1f, Time.unscaledDeltaTime * 0.6f);
+        button.transform.localScale = Vector3.one * scale;
     }
 }

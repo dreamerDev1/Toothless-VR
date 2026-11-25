@@ -11,6 +11,7 @@ public static class BuildGame
 {
     const string MatDir = "Assets/Environment/Materials/";
     const string HandsDir = "Assets/Samples/XR Hands/1.10.0/HandVisualizer/Models/";
+    const string UiDir = "Assets/Environment/UI/";
 
     [MenuItem("Tools/Dragon Flight/Build Game")]
     public static void Build()
@@ -120,68 +121,62 @@ public static class BuildGame
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
+    // Меню: тёмная доска и три светлые таблички с вырезанным текстом. Картинки и шрифт в Assets/Environment/UI
     static GameMenu CreateMenu(Transform seat, Camera cam, VRHeadTracking head)
     {
-        var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-        var root = new GameObject("Menu", typeof(RectTransform), typeof(Canvas));
+        var root = new GameObject("Menu", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler));
         Undo.RegisterCreatedObjectUndo(root, "Menu");
         root.transform.SetParent(seat, false);
         var rect = root.GetComponent<RectTransform>();
-        rect.sizeDelta = new Vector2(900f, 700f);
+        rect.sizeDelta = new Vector2(780f, 600f);
         rect.localPosition = new Vector3(0f, -0.05f, 1.5f);
         rect.localRotation = Quaternion.identity;
-        rect.localScale = Vector3.one * 0.001f;   // 900 единиц = 0.9 м
+        rect.localScale = Vector3.one * 0.001f;   // 780 единиц = 0.78 м
         var canvas = root.GetComponent<Canvas>();
         canvas.renderMode = RenderMode.WorldSpace;
         canvas.worldCamera = cam;
+        root.GetComponent<CanvasScaler>().dynamicPixelsPerUnit = 2f;   // чётче текст в шлеме
 
-        var background = Panel(root.transform, "Background", Vector2.zero, new Vector2(900f, 700f), new Color(0.05f, 0.06f, 0.08f, 0.75f));
-        background.raycastTarget = false;
-        Label(root.transform, "Title", "Полёт на Беззубике", font, 64, new Vector2(0f, 220f), new Vector2(860f, 120f));
+        Picture(root.transform, "Board", "MenuBoard", Vector2.zero, new Vector2(780f, 600f));
 
-        var routeButton = Button(root.transform, "RouteButton", "Полёт по маршруту", font, new Vector2(0f, 60f));
-        var freeButton = Button(root.transform, "FreeButton", "Свободный полёт", font, new Vector2(0f, -80f));
-        var quitButton = Button(root.transform, "QuitButton", "Выход", font, new Vector2(0f, -220f));
-
-        var hint = Label(root.transform, "Hint", "Наведи луч и нажми курок", font, 30, new Vector2(0f, -320f), new Vector2(860f, 50f));
-        hint.color = new Color(0.8f, 0.85f, 0.9f, 0.8f);
-
-        // Луч из контроллера
-        var rayGo = new GameObject("Ray");
-        rayGo.transform.SetParent(seat, false);
-        var ray = rayGo.AddComponent<LineRenderer>();
-        ray.positionCount = 2;
-        ray.useWorldSpace = true;
-        ray.startWidth = 0.006f;
-        ray.endWidth = 0.003f;
-        ray.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-        ray.receiveShadows = false;
-        var rayMat = GetMaterial("MenuRay", Shader.Find("Universal Render Pipeline/Unlit"));
-        rayMat.SetColor("_BaseColor", new Color(0.6f, 0.85f, 1f));
-        ray.sharedMaterial = rayMat;
-        ray.enabled = false;
-        rayGo.transform.SetParent(root.transform, true);
+        var font = AssetDatabase.LoadAssetAtPath<Font>(UiDir + "Fonts/RussoOne-Regular.ttf");
+        var routeButton = Button(root.transform, "RouteButton", "Полёт по маршруту", font, new Vector2(0f, 150f));
+        var freeButton = Button(root.transform, "FreeButton", "Свободный полёт", font, new Vector2(0f, 0f));
+        var quitButton = Button(root.transform, "QuitButton", "Выход", font, new Vector2(0f, -150f));
 
         var menu = root.AddComponent<GameMenu>();
         SetRef(menu, "head", head);
         SetRef(menu, "routeButton", routeButton);
         SetRef(menu, "freeButton", freeButton);
         SetRef(menu, "quitButton", quitButton);
-        SetRef(menu, "ray", ray);
         return menu;
     }
 
     static Collider Button(Transform parent, string name, string text, Font font, Vector2 position)
     {
-        var image = Panel(parent, name, position, new Vector2(620f, 110f), new Color(0.12f, 0.14f, 0.18f, 0.9f));
+        var size = new Vector2(620f, 115f);
+        var image = Picture(parent, name, "MenuButton", position, size);
         var box = image.gameObject.AddComponent<BoxCollider>();
-        box.size = new Vector3(620f, 110f, 20f);
-        Label(image.transform, "Text", text, font, 48, Vector2.zero, new Vector2(600f, 100f));
+        box.size = new Vector3(size.x, size.y, 20f);
+
+        var go = new GameObject("Text", typeof(RectTransform), typeof(Text), typeof(Shadow));
+        go.transform.SetParent(image.transform, false);
+        go.GetComponent<RectTransform>().sizeDelta = size;
+        var label = go.GetComponent<Text>();
+        label.text = text;
+        label.font = font != null ? font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = 50;
+        label.alignment = TextAnchor.MiddleCenter;
+        // Текст как вырезанный в доске: тёмно-коричневые буквы и светлая кромка снизу
+        label.color = new Color(0.28f, 0.15f, 0.08f);
+        label.raycastTarget = false;
+        var shadow = go.GetComponent<Shadow>();
+        shadow.effectColor = new Color(1f, 0.92f, 0.78f, 0.45f);
+        shadow.effectDistance = new Vector2(0f, -2f);
         return box;
     }
 
-    static Image Panel(Transform parent, string name, Vector2 position, Vector2 size, Color color)
+    static Image Picture(Transform parent, string name, string sprite, Vector2 position, Vector2 size)
     {
         var go = new GameObject(name, typeof(RectTransform), typeof(Image));
         go.transform.SetParent(parent, false);
@@ -189,25 +184,34 @@ public static class BuildGame
         rect.anchoredPosition = position;
         rect.sizeDelta = size;
         var image = go.GetComponent<Image>();
-        image.color = color;
+        image.sprite = LoadSprite(sprite);
+        image.preserveAspect = true;
+        image.raycastTarget = false;
         return image;
     }
 
-    static Text Label(Transform parent, string name, string text, Font font, int fontSize, Vector2 position, Vector2 size)
+    // Картинку меню импортируем как спрайт с мипмапами: в шлеме издали она не рябит
+    static Sprite LoadSprite(string name)
     {
-        var go = new GameObject(name, typeof(RectTransform), typeof(Text));
-        go.transform.SetParent(parent, false);
-        var rect = go.GetComponent<RectTransform>();
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
-        var label = go.GetComponent<Text>();
-        label.text = text;
-        label.font = font;
-        label.fontSize = fontSize;
-        label.alignment = TextAnchor.MiddleCenter;
-        label.color = Color.white;
-        label.raycastTarget = false;
-        return label;
+        string path = UiDir + name + ".png";
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null)
+        {
+            Debug.LogError($"[Game] Нет картинки {path}");
+            return null;
+        }
+        if (importer.textureType != TextureImporterType.Sprite || !importer.mipmapEnabled)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.mipmapEnabled = true;
+            importer.alphaIsTransparency = true;
+            importer.filterMode = FilterMode.Trilinear;
+            importer.anisoLevel = 4;
+            importer.textureCompression = TextureImporterCompression.CompressedHQ;
+            importer.SaveAndReimport();
+        }
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
     }
 
     static T GetOrAdd<T>(GameObject go) where T : Component
