@@ -48,6 +48,7 @@ Material:
     - _RippleDistance: 600
     - _Smoothness: 0.86
     - _SpecularStrength: 0.8
+    - _WaveFade: 6
     - _WaveSpeed: 1
     m_Colors:
     - _DeepColor: {r: 0.015, g: 0.10999996, b: 0.18999997, a: 1}

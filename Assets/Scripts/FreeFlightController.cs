@@ -54,8 +54,13 @@ public class FreeFlightController : MonoBehaviour
         AvoidRocks(position, ref turn, ref climb);
         StayInArea(position, ref turn);
 
+        // Над островом «пол» выше: minHeight считаем от земли под драконом
+        float floor = minHeight;
+        if (Physics.Raycast(position + Vector3.up * 400f, Vector3.down, out RaycastHit ground, 800f))
+            floor = Mathf.Max(floor, ground.point.y + minHeight);
+
         float targetPitch = climb * maxPitch;
-        if (position.y < minHeight + 15f) targetPitch = Mathf.Max(targetPitch, Mathf.Lerp(15f, 0f, (position.y - minHeight) / 15f));
+        if (position.y < floor + 15f) targetPitch = Mathf.Max(targetPitch, Mathf.Lerp(15f, 0f, (position.y - floor) / 15f));
         if (position.y > maxHeight) targetPitch = Mathf.Min(targetPitch, -5f);
 
         _yaw += Mathf.Clamp(turn, -1f, 1f) * turnRate * dt;
@@ -69,7 +74,7 @@ public class FreeFlightController : MonoBehaviour
 
         Quaternion rotation = Quaternion.Euler(-_pitch, _yaw, 0f);
         position += rotation * Vector3.forward * (_speed * dt);
-        position.y = Mathf.Max(position.y, minHeight);
+        position.y = Mathf.Max(position.y, floor);
         transform.SetPositionAndRotation(position, rotation);
     }
 

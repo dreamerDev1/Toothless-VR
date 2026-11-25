@@ -37,6 +37,10 @@ public static class BuildGame
         SetRef(free, "input", steering);
         var freeSo = new SerializedObject(free);
         freeSo.FindProperty("boostSpeed").floatValue = 40f;
+        // Область полёта вместе с островом Олух, выше горы
+        freeSo.FindProperty("areaCenter").vector3Value = new Vector3(80f, 0f, 800f);
+        freeSo.FindProperty("areaRadius").floatValue = 1350f;
+        freeSo.FindProperty("maxHeight").floatValue = 320f;
         freeSo.ApplyModifiedPropertiesWithoutUndo();
 
         // Руки

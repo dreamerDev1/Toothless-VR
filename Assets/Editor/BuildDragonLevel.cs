@@ -21,22 +21,25 @@ public static class BuildDragonLevel
     const float ShadowNearPath = 250f;    // м, дальше от трассы тени выключены
 
     // Размеры моделей при масштабе 1, м
-    static readonly Dictionary<string, float> ModelHeight = new()
+    internal static readonly Dictionary<string, float> ModelHeight = new()
     {
         ["SeaStack"] = 42.31f, ["BigRock"] = 33.24f, ["CliffA"] = 11.39f, ["CliffB"] = 15.64f,
     };
-    static readonly Dictionary<string, float> ModelRadius = new()
+    internal static readonly Dictionary<string, float> ModelRadius = new()
     {
         ["SeaStack"] = 11.5f, ["BigRock"] = 20f, ["CliffA"] = 12f, ["CliffB"] = 7.1f,
     };
 
-    // Трасса: старт на столбе → пике в ущелье → над водой → вираж → слалом → подъём
+    // Трасса: старт на столбе → пике в ущелье → над водой → вираж → слалом → подъём →
+    // остров Олух: над ареной, над деревней, в конце зависаем перед горой
     static readonly Vector3[] Path =
     {
         new(0,158,-110), new(0,158,-50), new(0,153,0), new(0,128,55), new(0,85,110),
         new(2,45,170), new(8,18,240), new(40,14,300), new(95,18,330), new(140,24,385),
         new(135,30,460), new(85,38,505), new(25,48,540), new(-35,60,590), new(-70,85,665),
         new(-55,120,740), new(-15,160,800), new(30,195,870), new(75,212,960), new(110,214,1060),
+        new(150,185,1150), new(270,150,1240), new(300,140,1300), new(250,145,1400), new(150,140,1460),
+        new(60,150,1500), new(20,175,1600), new(70,195,1680), new(150,215,1700),
     };
 
     // (модель, x, z, высота, поворот); при сборке скала отодвигается от трассы на Clearance
@@ -117,7 +120,8 @@ public static class BuildDragonLevel
         foreach (var r in StartGroup) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, 20f), r.model));
         foreach (var r in Course) rocks.Add((PlaceCourse(r, rocksRoot, samples, occupied, mats, Clearance), r.model));
 
-        // Скалы на фоне
+        // Скалы на фоне (место острова Олух занято)
+        occupied.Add((BuildBerk.Center, BuildBerk.Radius + 40f));
         int placed = 0, attempts = 0;
         while (placed < 60 && attempts++ < 4000)
         {
@@ -181,6 +185,7 @@ public static class BuildDragonLevel
             }
         }
 
+        BuildBerk.Build(root, samples, mats);
         SetupAudio(flight);
 
         // Тени только рядом с трассой. Коллайдеры скал остаются: по ним свободный полёт облетает скалы
@@ -276,7 +281,7 @@ public static class BuildDragonLevel
         return min == float.MaxValue ? fallback : min;
     }
 
-    static void AddCollider(GameObject go)
+    internal static void AddCollider(GameObject go)
     {
         if (go == null) return;
         MeshFilter pick = null;
@@ -371,7 +376,7 @@ public static class BuildDragonLevel
     }
 
     static float FlightDuration(SplineContainer container) =>
-        Mathf.Clamp(container.CalculateLength() / FlightSpeed, 60f, 130f);
+        Mathf.Clamp(container.CalculateLength() / FlightSpeed, 60f, 170f);
 
     // Меняет только скорость полёта, без пересборки уровня
     [MenuItem("Tools/Dragon Flight/Apply Flight Speed")]
@@ -569,7 +574,7 @@ public static class BuildDragonLevel
         vol.sharedProfile = profile;
     }
 
-    static GameObject Place(string model, GameObject parent, Vector3 pos, float scale, float yaw, Dictionary<string, Material> mats)
+    internal static GameObject Place(string model, GameObject parent, Vector3 pos, float scale, float yaw, Dictionary<string, Material> mats)
     {
         var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Imp + "Models/" + model + ".fbx");
         if (prefab == null)
@@ -667,7 +672,7 @@ public static class BuildDragonLevel
         }
     }
 
-    static Dictionary<string, Material> CreateMaterials()
+    internal static Dictionary<string, Material> CreateMaterials()
     {
         if (!AssetDatabase.IsValidFolder("Assets/Environment/Materials")) AssetDatabase.CreateFolder("Assets/Environment", "Materials");
         var lit = Shader.Find("Universal Render Pipeline/Lit");
@@ -812,7 +817,7 @@ public static class BuildDragonLevel
 
     static float Rand(System.Random rng, float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
-    static float MinHorizontalDistance(List<Vector3> samples, Vector3 p)
+    internal static float MinHorizontalDistance(List<Vector3> samples, Vector3 p)
     {
         float best = float.MaxValue;
         foreach (var s in samples)
@@ -820,7 +825,7 @@ public static class BuildDragonLevel
         return best;
     }
 
-    static float MinDistance(List<Vector3> samples, Vector3 p)
+    internal static float MinDistance(List<Vector3> samples, Vector3 p)
     {
         float best = float.MaxValue;
         foreach (var s in samples) best = Mathf.Min(best, Vector3.Distance(s, p));
