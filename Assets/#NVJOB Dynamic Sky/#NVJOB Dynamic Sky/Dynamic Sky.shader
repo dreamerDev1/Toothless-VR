@@ -1,19 +1,9 @@
-﻿// Copyright (c) 2016 Unity Technologies. MIT license - license_unity.txt
-// #NVJOB Dynamic Sky. MIT license - license_nvjob.txt
-// #NVJOB Dynamic Sky v2.5.1 - https://nvjob.github.io/unity/nvjob-dynamic-sky-lite
-// #NVJOB Nicholas Veselov - https://nvjob.github.io
-
+// #NVJOB Dynamic Sky v2.5.1 (MIT) — https://nvjob.github.io/unity/nvjob-dynamic-sky-lite
+// Переписан под URP и VR: оригинал был surface-шейдером для Built-in и в URP рисовался розовым.
 
 Shader "#NVJOB/Dynamic Sky" {
 
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
-Properties{
-//----------------------------------------------
-
+Properties {
 [HideInInspector][NoScaleOffset]_Texture1("Texture 1", 2D) = "white" {}
 [HideInInspector]_TextureUv1("Texture 1 Tiling", Float) = 1
 [HideInInspector]_IntensityT1("Intensity", float) = 1.5
@@ -37,150 +27,118 @@ Properties{
 [HideInInspector]_Level1("Top Horizon Level", Float) = 10
 [HideInInspector][HDR]_Level0Color("Bottom Horizon Color", Color) = (0.37,0.78,0.92,1)
 [HideInInspector]_Level0("Bottom Horizon Level", Float) = 0
-
-//----------------------------------------------
+[HideInInspector]_HorizonFade("Horizon Fade", Vector) = (0.03, 0.2, 0, 0)
 }
-
-
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-
-
 
 SubShader {
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
+Tags { "RenderPipeline" = "UniversalPipeline" "Queue" = "Geometry+501" "RenderType" = "Transparent" "IgnoreProjector" = "True" }
 
-Tags{ "Queue" = "Geometry+501" "IgnoreProjector" = "True" "RenderType" = "Transparent" }
+Pass {
+Name "Sky"
+Tags { "LightMode" = "UniversalForward" }
 Blend SrcAlpha OneMinusSrcAlpha
-LOD 400
+ZWrite Off
+Cull Back
 
-CGPROGRAM
-#pragma surface surf Nolight alpha:fade vertex:vert exclude_path:prepass nofog nolightmap nometa nolppv noshadowmask noshadow noforwardadd novertexlights halfasview
+HLSLPROGRAM
+#pragma vertex vert
+#pragma fragment frag
+#pragma multi_compile_instancing
 #pragma shader_feature_local DSKY_CLOUD_1 DSKY_CLOUD_2 DSKY_HORIZON
 
-//----------------------------------------------
+#include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
+#include "Packages/com.unity.render-pipelines.core/ShaderLibrary/Color.hlsl"
 
-half4 LightingNolight(SurfaceOutput s, half3 nullA, half nullB) {
-half4 c;
-c.rgb = s.Albedo;
-c.a = s.Alpha;
-return c;
-}
+TEXTURE2D(_Texture1); SAMPLER(sampler_Texture1);
+TEXTURE2D(_Texture2); SAMPLER(sampler_Texture2);
+TEXTURE2D(_Texture3); SAMPLER(sampler_Texture3);
 
-//----------------------------------------------
-
-#if defined(DSKY_CLOUD_1) || defined(DSKY_CLOUD_2)
-sampler2D _Texture1, _Texture2, _Texture3;
+CBUFFER_START(UnityPerMaterial)
+float _TextureUv1, _IntensityT1, _VectorX1, _VectorY1;
+float _TextureUv2, _IntensityT2, _VectorX2, _VectorY2;
+float _TextureUv3, _IntensityT3, _VectorX3, _VectorY3;
 float4 _Color;
-float _TextureUv1, _VectorX1, _VectorY1, _IntensityT1;
-float _TextureUv2, _VectorX2, _VectorY2, _IntensityT2;
-float _TextureUv3, _VectorX3, _VectorY3, _IntensityT3;
-float _IntensityInput, _IntensityOutput, _Fluffiness;
+float _IntensityInput, _Fluffiness, _IntensityOutput;
+float4 _Level1Color, _Level0Color;
+float _Level1, _Level0;
+float4 _HorizonFade;
+CBUFFER_END
+
+// Сдвиг облаков, его каждый кадр задаёт скрипт DynamicSky
 float _SkyShaderUvX, _SkyShaderUvZ;
-#endif
 
-#if defined(DSKY_HORIZON)
-float _Level0, _Level1;
-fixed4 _Level0Color, _Level1Color;
-#endif
-
-//----------------------------------------------
-
-struct Input {
-#if defined(DSKY_CLOUD_1) || defined(DSKY_CLOUD_2)
-float2 posTex;
-#endif
-#if defined(DSKY_HORIZON)
-float3 worldPos;
-#endif
+struct Attributes {
+    float4 positionOS : POSITION;
+    float2 uv : TEXCOORD0;
+    UNITY_VERTEX_INPUT_INSTANCE_ID
 };
 
-//----------------------------------------------
-
-struct appdata {
-float4 vertex : POSITION;
-float3 normal : NORMAL;
-float2 texcoord : TEXCOORD0;
-float4 texcoord1 : TEXCOORD1;
-float4 color : COLOR;
+struct Varyings {
+    float4 positionCS : SV_POSITION;
+    float2 uv : TEXCOORD0;
+    float3 positionWS : TEXCOORD1;
+    UNITY_VERTEX_OUTPUT_STEREO
 };
 
-//----------------------------------------------
-
-void vert(inout appdata v, out Input o) {
-UNITY_INITIALIZE_OUTPUT(Input, o);
-#if defined(DSKY_CLOUD_1) || defined(DSKY_CLOUD_2)
-o.posTex = float4(v.texcoord * 1.0 - 1.0, 0.0, 1.0);
-#endif
+Varyings vert(Attributes v) {
+    Varyings o;
+    UNITY_SETUP_INSTANCE_ID(v);
+    UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+    o.positionWS = TransformObjectToWorld(v.positionOS.xyz);
+    o.positionCS = TransformWorldToHClip(o.positionWS);
+    o.uv = v.uv - 1.0;
+    return o;
 }
 
-//----------------------------------------------
+float2 Move(float2 uv, float x, float y) {
+    return uv + float2(_SkyShaderUvX * x, _SkyShaderUvZ * y);
+}
 
-void surf(Input IN, inout SurfaceOutput o) {
-
-float4 tex;
-
-#if defined(DSKY_CLOUD_1)
-tex = _Color;
-float2 uv = IN.posTex;
-uv.xy += float2(_SkyShaderUvX * _VectorX1, _SkyShaderUvZ * _VectorY1);
-tex *= tex2D(_Texture1, uv * _TextureUv1) * _IntensityT1;
-float2 uvd = IN.posTex;
-uvd.xy += float2(_SkyShaderUvX * _VectorX2, _SkyShaderUvZ * _VectorY2);
-tex *= tex2D(_Texture2, uvd * _TextureUv2).r * _IntensityT2;
-float2 uvdd = IN.posTex;
-uvdd.xy += float2(_SkyShaderUvX * _VectorX3, _SkyShaderUvZ * _VectorY3);
-tex *= tex2D(_Texture3, uvdd * _TextureUv3).r * _IntensityT3;
-tex *= _IntensityInput;
-float4 albedoEnd = normalize((tex - 0.5) * _Fluffiness + 0.5);
-albedoEnd *= _IntensityOutput;
-float alphaEnd = tex.a;
-#endif
-
-#if defined(DSKY_CLOUD_2)
-tex = _Color;
-float2 uv = IN.posTex;
-uv.xy += float2(_SkyShaderUvX * _VectorX1, _SkyShaderUvZ * _VectorY1);
-tex *= tex2D(_Texture1, uv * _TextureUv1).r * _IntensityT1;
-float2 uvd = IN.posTex;
-uvd.xy += float2(_SkyShaderUvX * _VectorX2, _SkyShaderUvZ * _VectorY2);
-tex *= tex2D(_Texture2, uvd * _TextureUv2).g * _IntensityT2;
-float2 uvdd = IN.posTex;
-uvdd.xy += float2(_SkyShaderUvX * _VectorX3, _SkyShaderUvZ * _VectorY3);
-tex *= tex2D(_Texture3, uvdd * _TextureUv3).b * _IntensityT3;
-tex *= _IntensityInput;
-float4 albedoEnd = normalize((tex - 0.5) * _Fluffiness + 0.5);
-albedoEnd *= _IntensityOutput;
-float alphaEnd = tex.a;
-#endif
+half4 frag(Varyings i) : SV_Target {
+    UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
 
 #if defined(DSKY_HORIZON)
-float4 pixelWorldSpacePosition = IN.worldPos.y;
-float pixelWpY = pixelWorldSpacePosition.y;
-if (pixelWpY >= _Level1) tex = lerp(_Level0Color, _Level1Color, (pixelWpY - _Level0) / (_Level1 - _Level0));
-if (pixelWpY < _Level0) tex = _Level0Color;
-float3 albedoEnd = tex.rgb;
-float alphaEnd = tex.a;
+    // Снизу непрозрачный цвет (как туман), к верхнему уровню — прозрачный
+    float t = saturate((i.positionWS.y - _Level0) / max(_Level1 - _Level0, 0.001));
+    return lerp(_Level0Color, _Level1Color, t);
+#else
+    // Пакет настроен под гамма-пространство, а проект в линейном: считаем как в оригинале
+    float2 uv1 = Move(i.uv, _VectorX1, _VectorY1) * _TextureUv1;
+    float2 uv2 = Move(i.uv, _VectorX2, _VectorY2) * _TextureUv2;
+    float2 uv3 = Move(i.uv, _VectorX3, _VectorY3) * _TextureUv3;
+    float3 t1 = LinearToSRGB(SAMPLE_TEXTURE2D(_Texture1, sampler_Texture1, uv1).rgb);
+    float3 t2 = LinearToSRGB(SAMPLE_TEXTURE2D(_Texture2, sampler_Texture2, uv2).rgb);
+    float3 t3 = LinearToSRGB(SAMPLE_TEXTURE2D(_Texture3, sampler_Texture3, uv3).rgb);
+    float3 tint = LinearToSRGB(_Color.rgb);
+
+    float4 tex = float4(tint, _Color.a);
+  #if defined(DSKY_CLOUD_1)
+    tex *= float4(t1, 1) * _IntensityT1 * t2.r * _IntensityT2 * t3.r * _IntensityT3;
+  #else
+    tex *= t1.r * _IntensityT1 * t2.g * _IntensityT2 * t3.b * _IntensityT3;
+  #endif
+    tex *= _IntensityInput;
+    float4 color = normalize((tex - 0.5) * _Fluffiness + 0.5) * _IntensityOutput;
+
+    // Облака тают к горизонту (по углу взгляда) и светлеют со стороны солнца
+    float3 view = normalize(i.positionWS - _WorldSpaceCameraPos);
+    float fade = saturate((view.y - _HorizonFade.x) / max(_HorizonFade.y - _HorizonFade.x, 0.001));
+    float sun = pow(saturate(dot(view, _MainLightPosition.xyz)), 6);
+    float light = lerp(0.85, 1.2, sun);
+
+    if (tex.a >= 0)
+        return half4(SRGBToLinear(saturate(color.rgb * light)), saturate(tex.a) * fade);
+
+    // Отрицательная прозрачность в оригинале «осветляла» небо до белых облаков.
+    // В URP и VR так смешивать нельзя, поэтому рисуем облака обычной прозрачностью
+    float density = saturate(-tex.a * (0.4 - dot(color.rgb, 1.0 / 3.0)) / 0.6);
+    return half4(SRGBToLinear(saturate(tint * _IntensityOutput * light)), density * fade);
 #endif
-
-o.Albedo = albedoEnd;
-o.Alpha = alphaEnd;
-
+}
+ENDHLSL
+}
 }
 
-//----------------------------------------------
-
-ENDCG
-
-///////////////////////////////////////////////////////////////////////////////////////////////////////////////
-}
-
-
-FallBack "Diffuse"
+FallBack Off
 CustomEditor "NVDSkyMaterials"
-
-
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }

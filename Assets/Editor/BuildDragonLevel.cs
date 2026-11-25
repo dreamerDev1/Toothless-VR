@@ -192,6 +192,7 @@ public static class BuildDragonLevel
                 r.shadowCastingMode = ShadowCastingMode.Off;
 
         SetupAtmosphere(mats);
+        BuildSky.Refresh();
         SetupPost(root);
         SetupCapsule(root, flight);
         HideGraybox();
@@ -286,17 +287,29 @@ public static class BuildDragonLevel
             if (!f.name.Contains("_LOD")) f.gameObject.AddComponent<MeshCollider>();
     }
 
+    static readonly Color FogColor = new Color(0.93f, 0.74f, 0.60f);
+
+    [MenuItem("Tools/Dragon Flight/Apply Lighting")]
+    static void ApplyLighting()
+    {
+        SetupAtmosphere(CreateMaterials());
+        BuildSky.Refresh();
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Debug.Log("[Dragon Flight] Свет и туман обновлены. Сохраните сцену (Ctrl+S).");
+    }
+
     static void SetupAtmosphere(Dictionary<string, Material> mats)
     {
+        // Вечер: низкое тёплое солнце впереди справа по трассе, туман в цвет неба у горизонта
         RenderSettings.skybox = mats["Sky"];
         RenderSettings.fog = true;
         RenderSettings.fogMode = FogMode.ExponentialSquared;
-        RenderSettings.fogColor = new Color(0.66f, 0.75f, 0.84f);
-        RenderSettings.fogDensity = 0.0009f;
+        RenderSettings.fogColor = FogColor;
+        RenderSettings.fogDensity = 0.0007f;
         RenderSettings.ambientMode = AmbientMode.Trilight;
-        RenderSettings.ambientSkyColor = new Color(0.58f, 0.66f, 0.80f);
-        RenderSettings.ambientEquatorColor = new Color(0.55f, 0.55f, 0.53f);
-        RenderSettings.ambientGroundColor = new Color(0.22f, 0.24f, 0.26f);
+        RenderSettings.ambientSkyColor = new Color(0.45f, 0.46f, 0.60f);
+        RenderSettings.ambientEquatorColor = new Color(0.62f, 0.50f, 0.46f);
+        RenderSettings.ambientGroundColor = new Color(0.20f, 0.17f, 0.18f);
 
         Light sun = null;
         foreach (var l in Object.FindObjectsByType<Light>(FindObjectsSortMode.None))
@@ -308,9 +321,9 @@ public static class BuildDragonLevel
         }
         Undo.RecordObject(sun.transform, "Sun");
         Undo.RecordObject(sun, "Sun");
-        sun.transform.rotation = Quaternion.Euler(30f, 125f, 0f);
-        sun.color = new Color(1f, 0.92f, 0.80f);
-        sun.intensity = 1.3f;
+        sun.transform.rotation = Quaternion.Euler(9f, 200f, 0f);
+        sun.color = new Color(1f, 0.66f, 0.42f);
+        sun.intensity = 1.25f;
         sun.shadows = LightShadows.Soft;
         RenderSettings.sun = sun;
 
@@ -684,13 +697,13 @@ public static class BuildDragonLevel
             sky = new Material(Shader.Find("Skybox/Procedural"));
             AssetDatabase.CreateAsset(sky, skyPath);
         }
-        // Низ неба в цвет тумана, чтобы у горизонта не было тёмной полосы
-        sky.SetFloat("_SunSize", 0.04f);
-        sky.SetFloat("_SunSizeConvergence", 6f);
-        sky.SetFloat("_AtmosphereThickness", 0.75f);
-        sky.SetColor("_SkyTint", new Color(0.50f, 0.52f, 0.56f));
-        sky.SetColor("_GroundColor", new Color(0.66f, 0.75f, 0.84f));
-        sky.SetFloat("_Exposure", 1.1f);
+        // Закатное небо, низ в цвет тумана, чтобы у горизонта не было полосы
+        sky.SetFloat("_SunSize", 0.05f);
+        sky.SetFloat("_SunSizeConvergence", 5f);
+        sky.SetFloat("_AtmosphereThickness", 1.5f);
+        sky.SetColor("_SkyTint", new Color(0.45f, 0.45f, 0.60f));
+        sky.SetColor("_GroundColor", FogColor);
+        sky.SetFloat("_Exposure", 1.2f);
         d["Sky"] = sky;
 
         AssetDatabase.SaveAssets();

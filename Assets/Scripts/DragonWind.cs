@@ -11,9 +11,10 @@ public class DragonWind : MonoBehaviour
     [Header("Количество струй в секунду")]
     [SerializeField] private float rateAtFull = 7f;
     [SerializeField] private float rateAtSlow = 1.5f;
-    [SerializeField] private float diveBoost = 2.5f;       // во сколько раз больше в пике
+    [SerializeField] private float diveBoost = 1.8f;       // во сколько раз больше в пике
     [SerializeField] private float speedForFull = 22f;     // м/с
     [SerializeField] private float diveFullAngle = 30f;    // градусы
+    [SerializeField] private float turnFullRate = 40f;     // градусы в секунду
 
     [Header("Где пролетают, м")]
     [SerializeField] private float ringInner = 3f;
@@ -24,7 +25,7 @@ public class DragonWind : MonoBehaviour
 
     [Header("Вид")]
     [SerializeField] private float width = 0.09f;
-    [Range(0f, 1f)] [SerializeField] private float brightness = 0.35f;
+    [Range(0f, 1f)] [SerializeField] private float brightness = 0.22f;
 
     private const int MaxPerFrame = 8;
 
@@ -55,14 +56,16 @@ public class DragonWind : MonoBehaviour
 
         float speed01 = Mathf.Clamp01(flight.Speed / speedForFull);
         float dive01 = Mathf.Clamp01(-flight.Slope / diveFullAngle);
-        float rate = Mathf.Lerp(rateAtSlow, rateAtFull, speed01 * speed01) * (1f + (diveBoost - 1f) * dive01);
+        float turn01 = Mathf.Clamp01(Mathf.Abs(flight.TurnRate) / turnFullRate);
+        float rate = Mathf.Lerp(rateAtSlow, rateAtFull, speed01 * speed01) * (1f + (diveBoost - 1f) * dive01) * (1f - 0.4f * turn01);
 
         _toEmit += rate * Time.deltaTime;
         int count = Mathf.Min((int)_toEmit, MaxPerFrame);
         _toEmit -= count;
 
         float airSpeed = flight.Speed + extraAirSpeed * (0.5f + 0.5f * speed01) + 10f * dive01;
-        float alpha = brightness * (0.5f + 0.5f * speed01) * (1f + 0.6f * dive01);
+        // В вираже струи бледнее: они проносятся поперёк взгляда и бросаются в глаза
+        float alpha = brightness * (0.5f + 0.5f * speed01) * (1f + 0.2f * dive01) * (1f - 0.5f * turn01);
         for (int i = 0; i < count; i++)
             EmitStreak(airSpeed, alpha);
     }
