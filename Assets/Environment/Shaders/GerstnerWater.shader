@@ -21,6 +21,7 @@ Shader "Dragon/GerstnerWater"
         _WaveD ("Wave D", Vector) = (0.9, -0.55, 0.08, 13)
         _WaveSpeed ("Wave Speed", Float) = 1
         _DisplaceFade ("Displacement Fade Distance (m)", Float) = 700
+        _WaveFade ("Wave Fade (wavelengths)", Float) = 6
 
         [Header(Detail ripples)]
         [NoScaleOffset][Normal] _NormalMap ("Ripple Normal", 2D) = "bump" {}
@@ -76,6 +77,7 @@ Shader "Dragon/GerstnerWater"
                 float4 _WaveA, _WaveB, _WaveC, _WaveD;
                 float _WaveSpeed;
                 float _DisplaceFade;
+                float _WaveFade;
                 float _NormalScale;
                 float _NormalTiling;
                 float _NormalSpeed;
@@ -114,9 +116,13 @@ Shader "Dragon/GerstnerWater"
 
             // Одна волна Герстнера. wave = (направление x, направление z, крутизна, длина волны).
             // Точки движутся по кругу: вперёд-назад и вверх-вниз, поэтому гребни острые, впадины плоские.
-            void Gerstner(float4 wave, float2 xz, float t, inout float3 offset, inout float3 tangent, inout float3 binormal)
+            // Вдали вершины сетки редкие. Короткая волна там «перескакивает» между вершинами,
+            // и море дёргается, особенно когда сетка догоняет камеру. Поэтому каждую волну
+            // гасим на расстоянии в _WaveFade её длин: короткие раньше, длинные позже.
+            void Gerstner(float4 wave, float2 xz, float t, float dist, inout float3 offset, inout float3 tangent, inout float3 binormal)
             {
-                float steep = wave.z;
+                float fadeEnd = wave.w * _WaveFade;
+                float steep = wave.z * (1.0 - smoothstep(fadeEnd * 0.4, fadeEnd, dist));
                 float k = 6.2831853 / max(wave.w, 0.01);   // волновое число
                 float c = sqrt(9.8 / k);                    // скорость волны на глубокой воде
                 float2 d = normalize(wave.xy);
@@ -131,14 +137,14 @@ Shader "Dragon/GerstnerWater"
                 binormal += float3(-d.x * d.y * steep * s, d.y * steep * co, -d.y * d.y * steep * s);
             }
 
-            void Waves(float2 xz, float amp, out float3 offset, out float3 normal, out float jacobian)
+            void Waves(float2 xz, float dist, float amp, out float3 offset, out float3 normal, out float jacobian)
             {
                 float t = _Time.y * _WaveSpeed;
                 float3 o = 0, dT = 0, dB = 0;
-                Gerstner(_WaveA, xz, t, o, dT, dB);
-                Gerstner(_WaveB, xz, t, o, dT, dB);
-                Gerstner(_WaveC, xz, t, o, dT, dB);
-                Gerstner(_WaveD, xz, t, o, dT, dB);
+                Gerstner(_WaveA, xz, t, dist, o, dT, dB);
+                Gerstner(_WaveB, xz, t, dist, o, dT, dB);
+                Gerstner(_WaveC, xz, t, dist, o, dT, dB);
+                Gerstner(_WaveD, xz, t, dist, o, dT, dB);
                 offset = o * amp;
                 float3 T = float3(1, 0, 0) + dT * amp;
                 float3 B = float3(0, 0, 1) + dB * amp;
@@ -155,10 +161,11 @@ Shader "Dragon/GerstnerWater"
 
                 float3 wp = TransformObjectToWorld(v.positionOS.xyz);
                 // Вдали сетка редкая: волны плавно гасим, чтобы не было ряби и мерцания
-                float fade = saturate(1.0 - distance(wp.xz, GetCameraPositionWS().xz) / _DisplaceFade);
+                float dist = distance(wp.xz, GetCameraPositionWS().xz);
+                float fade = saturate(1.0 - dist / _DisplaceFade);
                 float3 off, n;
                 float j;
-                Waves(wp.xz, fade, off, n, j);
+                Waves(wp.xz, dist, fade, off, n, j);
                 o.baseXZ = wp.xz;
                 wp += off;
 

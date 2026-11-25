@@ -38,9 +38,13 @@ public class GerstnerOcean : MonoBehaviour
         if (target == null && Camera.main != null) target = Camera.main.transform;
         if (target == null) return;
 
+        // Шаг сдвига кратен шагу сетки у центра: вершины рядом с камерой встают
+        // ровно на место соседних, и волны вблизи не вздрагивают при сдвиге
+        float cell = 2f * halfSize * linearPart / segments;
+        float step = cell * Mathf.Max(1f, Mathf.Round(snap / cell));
         Vector3 p = target.position;
-        float x = Mathf.Round(p.x / snap) * snap;
-        float z = Mathf.Round(p.z / snap) * snap;
+        float x = Mathf.Round(p.x / step) * step;
+        float z = Mathf.Round(p.z / step) * step;
         transform.SetPositionAndRotation(new Vector3(x, transform.position.y, z), Quaternion.identity);
     }
 
