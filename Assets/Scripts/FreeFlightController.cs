@@ -9,7 +9,9 @@ public class FreeFlightController : MonoBehaviour
 
     [Header("Скорость, м/с")]
     [SerializeField] private float cruiseSpeed = 16f;
-    [SerializeField] private float boostSpeed = 26f;
+    [SerializeField] private float boostSpeed = 40f;
+    [SerializeField] private float acceleration = 1.5f;       // как быстро меняется скорость
+    [SerializeField] private float boostAcceleration = 4f;    // разгон при ускорении
     [SerializeField] private float takeoffTime = 3f;      // секунды разгона со скалы
 
     [Header("Повороты")]
@@ -62,7 +64,8 @@ public class FreeFlightController : MonoBehaviour
         // В пике дракон разгоняется, на подъёме теряет скорость
         float takeoff = takeoffTime > 0f ? Mathf.Clamp01(_flightTime / takeoffTime) : 1f;
         float targetSpeed = Mathf.Lerp(cruiseSpeed, boostSpeed, input.Boost) - _pitch * 0.15f;
-        _speed = Mathf.Lerp(_speed, targetSpeed * takeoff, 1f - Mathf.Exp(-1.5f * dt));
+        float response = targetSpeed > _speed && input.Boost > 0.1f ? boostAcceleration : acceleration;
+        _speed = Mathf.Lerp(_speed, targetSpeed * takeoff, 1f - Mathf.Exp(-response * dt));
 
         Quaternion rotation = Quaternion.Euler(-_pitch, _yaw, 0f);
         position += rotation * Vector3.forward * (_speed * dt);

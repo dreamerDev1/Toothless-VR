@@ -10,6 +10,7 @@ using UnityEngine;
 //   Fly_Flap  — взмахи, Fly_Glide — планирование, Fly_Dive — пике.
 // Blend tree по параметру Flight: -1 пике, 0 планирование, 1 взмахи.
 // Второй слой Mouth (маска только на челюсть): рот иногда приоткрывается.
+// Третий слой Blink (маска только на веки): Беззубик моргает.
 // После создания клипы можно править вручную в окне Animation, но повторный запуск их перезапишет.
 public static class BuildDragonAnimations
 {
@@ -17,6 +18,7 @@ public static class BuildDragonAnimations
     const string OutDir = "Assets/Animations/Toothless";
     const string ControllerPath = OutDir + "/ToothlessFlight.controller";
     const string MouthMaskPath = OutDir + "/MouthMask.mask";
+    const string BlinkMaskPath = OutDir + "/BlinkMask.mask";
     const int KeysPerClip = 12;
 
     // Амплитуды, градусы
@@ -30,6 +32,8 @@ public static class BuildDragonAnimations
     const float FrontToePoint = 50f;
     const float MouthClosed = 12f;    // в исходной позе рот открыт: поворот нижней челюсти, чтобы закрыть
     const float MouthOpen = 4f;
+    const float UpperLidClose = 85f;  // подобрано по снимкам: глаз закрыт, бровь не мнётся
+    const float LowerLidClose = 75f;
 
     static readonly string[] Sides = { ".L", ".R" };
     static readonly string[] Fingers = { "WingBone1", "WingBone2", "WingBone3", "WingBone4", "WingBone5", "WingBone6" };
@@ -97,6 +101,7 @@ public static class BuildDragonAnimations
         var glide = MakeClip("Fly_Glide", 2.4f, KeysPerClip, true, GlidePose, null);
         var dive = MakeClip("Fly_Dive", 1.0f, KeysPerClip, true, DivePose, null);
         var mouth = MakeClip("Mouth", 6f, 24, false, MouthPose, null);
+        var blink = MakeClip("Blink", 5f, 100, false, BlinkPose, null);
 
         AssetDatabase.DeleteAsset(ControllerPath);
         var controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
@@ -110,11 +115,15 @@ public static class BuildDragonAnimations
         tree.AddChild(flap, 1f);
 
         controller.AddLayer("Mouth");
+        controller.AddLayer("Blink");
         var layers = controller.layers;
         layers[1].defaultWeight = 1f;
-        layers[1].avatarMask = MakeMouthMask();
+        layers[1].avatarMask = MakeMask(MouthMaskPath, "Jaw");
+        layers[2].defaultWeight = 1f;
+        layers[2].avatarMask = MakeMask(BlinkMaskPath, "Lid");
         controller.layers = layers;
         controller.layers[1].stateMachine.AddState("Mouth").motion = mouth;
+        controller.layers[2].stateMachine.AddState("Blink").motion = blink;
 
         EditorUtility.SetDirty(controller);
         AssetDatabase.SaveAssets();
@@ -236,6 +245,31 @@ public static class BuildDragonAnimations
     static void MouthPose(List<BoneRotation> list, float length)
     {
         Pitch(list, "BendyJaw.1", t => Mathf.Lerp(MouthClosed, MouthOpen, Bump(t, 2.5f, 0.6f) + 0.6f * Bump(t, 5f, 0.35f)));
+    }
+
+    // Моргание: за 5 секунд одно быстрое моргание и одно двойное.
+    // Веки поворачиваются вокруг линии между уголками глаза (по координатам рига из Blender).
+    static void BlinkPose(List<BoneRotation> list, float length)
+    {
+        Func<float, float> closed = t => Bump(t, 1.2f, 0.13f) + Bump(t, 3.6f, 0.12f) + Bump(t, 3.95f, 0.12f);
+        foreach (var s in Sides)
+        {
+            float side = s == ".L" ? 1f : -1f;
+            Vector3 upperAxis = (-side * 0.098f * _left + 0.053f * _forward - 0.019f * _up).normalized;
+            Vector3 lowerAxis = (-side * 0.110f * _left + 0.056f * _forward - 0.028f * _up).normalized;
+            Lid(list, "Lid2" + s, "Lid1" + s, upperAxis, true, t => UpperLidClose * closed(t));
+            Lid(list, "Lid3" + s, "Lid4" + s, lowerAxis, false, t => LowerLidClose * closed(t));
+        }
+    }
+
+    // Повернуть веко вокруг оси так, чтобы его середина шла вниз (верхнее) или вверх (нижнее)
+    static void Lid(List<BoneRotation> list, string lidBone, string middleBone, Vector3 axis, bool moveDown, Func<float, float> angle)
+    {
+        if (!_bones.TryGetValue(lidBone, out Transform lid) || !_bones.TryGetValue(middleBone, out Transform middle)) return;
+        Vector3 offset = middle.position - lid.position;
+        Vector3 moved = Quaternion.AngleAxis(10f, axis) * offset - offset;
+        bool goesDown = Vector3.Dot(moved, _up) < 0f;
+        list.Add(new BoneRotation { bone = lid, axis = goesDown == moveDown ? axis : -axis, angle = angle });
     }
 
     // Плавный горб: 1 в центре, 0 дальше halfWidth секунд
@@ -437,14 +471,15 @@ public static class BuildDragonAnimations
         AnimationUtility.SetEditorCurve(clip, binding, AnimationCurve.Constant(0f, length, 100f));
     }
 
-    static AvatarMask MakeMouthMask()
+    // Маска слоя: только кости, в пути которых есть keyword
+    static AvatarMask MakeMask(string path, string keyword)
     {
-        AssetDatabase.DeleteAsset(MouthMaskPath);
+        AssetDatabase.DeleteAsset(path);
         var mask = new AvatarMask();
         mask.AddTransformPath(_root, true);
         for (int i = 0; i < mask.transformCount; i++)
-            mask.SetTransformActive(i, mask.GetTransformPath(i).Contains("Jaw"));
-        AssetDatabase.CreateAsset(mask, MouthMaskPath);
+            mask.SetTransformActive(i, mask.GetTransformPath(i).Contains(keyword));
+        AssetDatabase.CreateAsset(mask, path);
         return mask;
     }
 

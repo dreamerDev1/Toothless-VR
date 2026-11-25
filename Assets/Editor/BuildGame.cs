@@ -34,6 +34,9 @@ public static class BuildGame
         var free = GetOrAdd<FreeFlightController>(flight);
         free.enabled = false;
         SetRef(free, "input", steering);
+        var freeSo = new SerializedObject(free);
+        freeSo.FindProperty("boostSpeed").floatValue = 40f;
+        freeSo.ApplyModifiedPropertiesWithoutUndo();
 
         // Руки
         foreach (string name in new[] { "LeftHand", "RightHand" })

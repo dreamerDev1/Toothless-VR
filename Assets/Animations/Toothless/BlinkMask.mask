@@ -1,0 +1,615 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: BlinkMask
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: ArmatureT
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe5.L/Claw5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe6.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe6.L/Claw6.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe7.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe7.L/Claw7.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe8.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.L/BFoot.L/Toe8.L/Claw8.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe5.R/Claw5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe6.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe6.R/Claw6.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe7.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe7.R/Claw7.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe8.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BFootControl.R/BFoot.R/Toe8.R/Claw8.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/BackBone.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Pelvis.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Pelvis.2
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.L/Bone.118.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.L/Bone.118.L/Bone.119.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.R/Bone.118.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin1.R/Bone.118.R/Bone.119.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.L/Bone.121.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.L/Bone.121.L/Bone.122.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.R/Bone.121.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin2.R/Bone.121.R/Bone.122.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.L/Bone.124.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.L/Bone.124.L/Bone.125.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.R/Bone.124.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/MidFin3.R/Bone.124.R/Bone.125.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.L/Bone.127.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.L/Bone.127.L/Bone.127.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.R/Bone.127.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin1.R/Bone.127.R/Bone.127.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.L/Bone.129.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.L/Bone.129.L/Bone.129.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.R/Bone.129.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Fin2.R/Bone.129.R/Bone.129.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.L/Bone.131.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.L/Bone.131.L/Bone.131.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.R/Bone.131.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Fin3.R/Bone.131.R/Bone.131.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.L/Bone.133.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.L/Bone.133.L/Bone.133.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.R/Bone.133.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin4.R/Bone.133.R/Bone.133.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.L/Bone.135.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.L/Bone.135.L/Bone.135.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.R/Bone.135.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Fin5.R/Bone.135.R/Bone.135.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/TailStart.1/Tail.1/TailBendy.1/TailBendy.002/TailBendy.003/Tail.3/Tail.4/Tail.007/Tail.006/Tail.005
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.L/Knee.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.L/Knee.L/Shin.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.R/Knee.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/HipsController.1/Thigh.R/Knee.R/Shin.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/AlphaGlowBody.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/AlphaGlowSpines.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/BodyHWGlow.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Bone.009.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Bone.009.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Bone.116.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Bone.116.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Chest.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Chest.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Bone.060.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Bone.060.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.061.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.061.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.136.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.136.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.137.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.137.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.138.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Bone.138.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip7.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip7.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip8.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip8.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip9.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip9.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip10.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip10.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip11.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Lip11.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Tongue.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Tongue.1/Tongue.2
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/Jaw.1/Tongue.1/TongueEnd.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/SideEar.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/SideEar.L/SideEar.L.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/SideEar.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/BendyJaw.1/SideEar.R/SideEar.R.001
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.L/Bone.041.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.L/Bone.042.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.R/Bone.041.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.040.R/Bone.042.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.043
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.044
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.045
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.046
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.047
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.048
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.049
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.050
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Bone.051
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow4.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Brow5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.L/Ear.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.L/Ear.L/EarTip1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.R/Ear.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EarStart.R/Ear.R/EarTip1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Eye.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Eye.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EyeController.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EyeController.1/EyeLook.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/EyeController.1/EyeLook.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid2.L
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid2.L/Lid1.L
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid2.R
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid2.R/Lid1.R
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid3.L
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid3.L/Lid4.L
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid3.R
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lid3.R/Lid4.R
+    m_Weight: 1
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip4.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip6.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Lip6.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Nose.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Nose.2
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Nose.2/Nostril.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/Nose.2/Nostril.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/SideEar1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/SideEar1.L/SideEar2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/SideEar1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/SideEar1.R/SideEar2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/TopEar1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/TopEar1.L/TopEar2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/TopEar1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/HeadControl.1/Head.1/TopEar1.R/TopEar2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/NeckStart.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/NeckStart.1/Neck.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Ribs.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.L/Elbow.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.L/Elbow.L/ForeArm.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.R/Elbow.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Shoulder.R/Elbow.R/ForeArm.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/SpinesHWGlow.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/SpineSplitController.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/Stomach.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingFoldCorrective.1
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone1.L/Bone.093.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone1.L/Bone.093.L/Bone.094.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone1.L/Bone.093.L/Bone.094.L/Bone.095.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone2.L/Bone.097.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone2.L/Bone.097.L/Bone.098.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone2.L/Bone.097.L/Bone.098.L/Bone.099.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone3.L/Bone.101.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone3.L/Bone.101.L/Bone.102.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone3.L/Bone.101.L/Bone.102.L/Bone.103.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone4.L/Bone.105.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone4.L/Bone.105.L/Bone.106.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone4.L/Bone.105.L/Bone.106.L/Bone.107.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone5.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone5.L/Bone.109.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone5.L/Bone.109.L/Bone.110.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone5.L/Bone.109.L/Bone.110.L/Bone.111.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone6.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone6.L/Bone.113.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone6.L/Bone.113.L/Bone.114.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.L/WingElbow.L/WingForeArm.L/WingWrist.L/WingBone6.L/Bone.113.L/Bone.114.L/Bone.115.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone1.R/Bone.093.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone1.R/Bone.093.R/Bone.094.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone1.R/Bone.093.R/Bone.094.R/Bone.095.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone2.R/Bone.097.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone2.R/Bone.097.R/Bone.098.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone2.R/Bone.097.R/Bone.098.R/Bone.099.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone3.R/Bone.101.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone3.R/Bone.101.R/Bone.102.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone3.R/Bone.101.R/Bone.102.R/Bone.103.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone4.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone4.R/Bone.105.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone4.R/Bone.105.R/Bone.106.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone4.R/Bone.105.R/Bone.106.R/Bone.107.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone5.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone5.R/Bone.109.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone5.R/Bone.109.R/Bone.110.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone5.R/Bone.109.R/Bone.110.R/Bone.111.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone6.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone6.R/Bone.113.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone6.R/Bone.113.R/Bone.114.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/BodyController.1/ShoulderControl.1/WingShoulder.R/WingElbow.R/WingForeArm.R/WingWrist.R/WingBone6.R/Bone.113.R/Bone.114.R/Bone.115.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe1.L/Claw1.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe2.L/Claw2.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe3.L/Claw3.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.L/FFoot.L/Toe4.L/Claw4.L
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe1.R/Claw1.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe2.R/Claw2.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe3.R/Claw3.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe4.R
+    m_Weight: 0
+  - m_Path: ArmatureT/MainController.1/FFootControl.R/FFoot.R/Toe4.R/Claw4.R
+    m_Weight: 0
+  - m_Path: BackSpines
+    m_Weight: 0
+  - m_Path: Body
+    m_Weight: 0
+  - m_Path: Claws
+    m_Weight: 0
+  - m_Path: EarBumps
+    m_Weight: 0
+  - m_Path: Eyes
+    m_Weight: 0
+  - m_Path: GlassEyes
+    m_Weight: 0
+  - m_Path: Gums
+    m_Weight: 0
+  - m_Path: HeadSpines
+    m_Weight: 0
+  - m_Path: LegSpines
+    m_Weight: 0
+  - m_Path: TailSpines
+    m_Weight: 0
+  - m_Path: Teeth
+    m_Weight: 0
+  - m_Path: Tongue
+    m_Weight: 0

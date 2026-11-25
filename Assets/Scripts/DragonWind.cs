@@ -24,7 +24,7 @@ public class DragonWind : MonoBehaviour
 
     [Header("Вид")]
     [SerializeField] private float width = 0.09f;
-    [Range(0f, 1f)] [SerializeField] private float brightness = 0.6f;
+    [Range(0f, 1f)] [SerializeField] private float brightness = 0.35f;
 
     private const int MaxPerFrame = 8;
 
