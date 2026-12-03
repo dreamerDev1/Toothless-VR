@@ -5,7 +5,7 @@ using UnityEngine.Splines;
 using UnityEngine.InputSystem;
 #endif
 
-// Ход игры: меню -> полёт по маршруту или свободный полёт -> затемнение -> снова меню.
+// Ход игры: меню -> полёт по маршруту или свободный полёт (с огненными кольцами) -> затемнение -> снова меню.
 public class GameFlow : MonoBehaviour
 {
     [Header("Дракон")]
@@ -16,6 +16,7 @@ public class GameFlow : MonoBehaviour
     [SerializeField] private FlightTracker tracker;
     [SerializeField] private DragonAudio dragonAudio;
     [SerializeField] private DragonFlightMotion capsule;
+    [SerializeField] private FireRings rings;
 
     [Header("Игрок")]
     [SerializeField] private VRHeadTracking head;
@@ -26,13 +27,16 @@ public class GameFlow : MonoBehaviour
     [Header("Время")]
     [SerializeField] private float fadeTime = 0.8f;
     [SerializeField] private float freeFlightLength = 137f;   // как трек This Is Berk
-    [SerializeField] private float pauseAfterRoute = 3f;
+    [SerializeField] private float routeRampTime = 3f;      // плавный разгон со стартовой скалы
 
     private Vector3 _startPosition;
     private Quaternion _startRotation;
     private bool _busy;
     private bool _inFlight;
     private float _freeFlightEnd;
+    private bool _routeRunning;
+    private float _routeClock;     // сколько секунд идёт полёт по маршруту
+    private float _routeTime;      // где дракон на маршруте (в секундах полёта)
 
     private void Awake()
     {
@@ -41,6 +45,9 @@ public class GameFlow : MonoBehaviour
         menu.RouteChosen += () => StartCoroutine(StartFlight(false));
         menu.FreeChosen += () => StartCoroutine(StartFlight(true));
         menu.QuitChosen += Quit;
+        // Маршрут ведём сами: плавный разгон в начале и ровная скорость до конца,
+        // без торможения перед финишем
+        route.Easing = SplineAnimate.EasingMode.None;
         route.Completed += () => StartCoroutine(EndRoute());
     }
 
@@ -53,6 +60,7 @@ public class GameFlow : MonoBehaviour
 
     private void Update()
     {
+        if (_routeRunning) DriveRoute();
         if (!_inFlight || _busy) return;
 
         bool exit = ControllerInput.SecondaryPressed(true) || ControllerInput.SecondaryPressed(false);
@@ -60,6 +68,8 @@ public class GameFlow : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) exit = true;
 #endif
         if (freeFlight.enabled && Time.time > _freeFlightEnd) exit = true;
+        // Экран начинает темнеть ещё в полёте, чтобы дракон не останавливался в конце
+        if (_routeRunning && route.Duration - _routeTime <= fadeTime + 0.3f) exit = true;
         if (exit) StartCoroutine(BackToMenu());
     }
 
@@ -80,12 +90,16 @@ public class GameFlow : MonoBehaviour
         {
             freeFlight.enabled = true;
             _freeFlightEnd = Time.time + freeFlightLength;
+            if (rings != null) rings.Begin();
         }
         else
         {
             route.enabled = true;
             faceAlongPath.enabled = true;
-            route.Restart(true);
+            route.Restart(false);
+            _routeClock = 0f;
+            _routeTime = 0f;
+            _routeRunning = true;
         }
 
         _inFlight = true;
@@ -93,10 +107,17 @@ public class GameFlow : MonoBehaviour
         _busy = false;
     }
 
+    private void DriveRoute()
+    {
+        _routeClock += Time.deltaTime;
+        float ramp = Mathf.SmoothStep(0f, 1f, _routeClock / routeRampTime);
+        _routeTime = Mathf.Min(_routeTime + Time.deltaTime * ramp, route.Duration);
+        route.ElapsedTime = _routeTime;
+    }
+
+    // Запасной выход, если маршрут всё-таки закончился раньше затемнения
     private IEnumerator EndRoute()
     {
-        if (!_inFlight) yield break;
-        yield return new WaitForSeconds(pauseAfterRoute);
         if (_inFlight) yield return BackToMenu();
     }
 
@@ -120,6 +141,8 @@ public class GameFlow : MonoBehaviour
     private void ResetDragon()
     {
         freeFlight.enabled = false;
+        _routeRunning = false;
+        if (rings != null) rings.End();
         route.Pause();
         route.enabled = false;
         faceAlongPath.enabled = false;

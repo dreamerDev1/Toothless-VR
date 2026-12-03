@@ -8,8 +8,8 @@ public class FreeFlightController : MonoBehaviour
     [SerializeField] private SteeringInput input;
 
     [Header("Скорость, м/с")]
-    [SerializeField] private float cruiseSpeed = 16f;
-    [SerializeField] private float boostSpeed = 40f;
+    [SerializeField] private float cruiseSpeed = 19.5f;
+    [SerializeField] private float boostSpeed = 46f;
     [SerializeField] private float acceleration = 1.5f;       // как быстро меняется скорость
     [SerializeField] private float boostAcceleration = 4f;    // разгон при ускорении
     [SerializeField] private float takeoffTime = 3f;      // секунды разгона со скалы
@@ -30,6 +30,11 @@ public class FreeFlightController : MonoBehaviour
     [SerializeField] private float lookAheadTime = 2.5f;  // секунд полёта вперёд
 
     private float _yaw, _pitch, _speed, _flightTime;
+
+    // Для огненных колец: где можно летать
+    public Vector3 AreaCenter => areaCenter;
+    public float AreaRadius => areaRadius;
+    public float MaxHeight => maxHeight;
 
     public float CurrentSpeed => _speed;
 

@@ -1,6 +1,7 @@
 using UnityEngine;
 
-// Рука игрока (модель из примера XR Hands). Висит внутри седла CameraOffset.
+// Рука игрока в перчатке. Модель рук (PolyOne Free VR Hands) одна на обе руки,
+// поэтому на объекте два таких компонента: для левой и для правой.
 // В шлеме кисть повторяет контроллер, пальцы держат рукоять и сильнее сжимаются кнопкой Grip.
 // Без шлема рука лежит на рукояти седла и наклоняется вместе с управлением.
 public class PlayerHand : MonoBehaviour
@@ -19,14 +20,13 @@ public class PlayerHand : MonoBehaviour
     [Header("Пальцы")]
     [Range(0f, 1f)] [SerializeField] private float relaxedGrip = 0.6f;
 
-    private static readonly string[] Fingers = { "Index", "Middle", "Ring", "Little" };
-    private static readonly string[] FingerJoints = { "Proximal", "Intermediate", "Distal" };
-    private static readonly float[] FingerCurl = { 70f, 85f, 55f };
-    private static readonly string[] ThumbJoints = { "Metacarpal", "Proximal", "Distal" };
-    private static readonly float[] ThumbCurl = { 15f, 35f, 35f };
+    private static readonly string[] Fingers = { "Index", "Middle", "Ring", "Pinky" };
+    private static readonly float[] FingerCurl = { 60f, 70f, 45f };   // у основания, середина, кончик
+    private static readonly float[] ThumbCurl = { 10f, 25f, 25f };
 
+    private Transform _arm;                // предплечье: двигаем его, кисть идёт следом
     private Transform _wrist;
-    private Quaternion _modelAlign;        // как модель повёрнута относительно «кисть вперёд, ладонь к ручке»
+    private Quaternion _wristAlign;        // поворот кисти относительно «пальцы вперёд, ладонь к рукояти»
     private Transform[] _joints;
     private Quaternion[] _jointRest;
     private Vector3[] _jointAxis;
@@ -35,46 +35,52 @@ public class PlayerHand : MonoBehaviour
 
     private void Awake()
     {
-        string p = isLeft ? "L_" : "R_";
-        _wrist = TransformUtils.FindDeep(transform, p + "Wrist");
-        Transform middle = TransformUtils.FindDeep(transform, p + "MiddleProximal");
-        Transform middleTip = TransformUtils.FindDeep(transform, p + "MiddleTip");
-        Transform index = TransformUtils.FindDeep(transform, p + "IndexProximal");
-        Transform little = TransformUtils.FindDeep(transform, p + "LittleProximal");
-        if (_wrist == null || middle == null || middleTip == null || index == null || little == null)
+        string side = isLeft ? "J_Left" : "J_Right";
+        _wrist = TransformUtils.FindDeep(transform, side + "_Hand");
+        Transform middle = TransformUtils.FindDeep(transform, side + "_HandMiddle1");
+        Transform middleTip = TransformUtils.FindDeep(transform, side + "_HandMiddle4");
+        Transform index = TransformUtils.FindDeep(transform, side + "_HandIndex1");
+        Transform pinky = TransformUtils.FindDeep(transform, side + "_HandPinky1");
+        if (_wrist == null || middle == null || middleTip == null || index == null || pinky == null)
         {
-            Debug.LogError($"[Hand] Не найдены кости руки {name}");
+            Debug.LogError($"[Hand] Не найдены кости руки {side}");
             enabled = false;
             return;
         }
+        _arm = _wrist.parent;
 
-        // Оси кисти: вперёд — от запястья к пальцам, нормаль ладони — туда, куда сгибаются пальцы
+        // Оси кисти: вперёд — от запястья к пальцам, ладонь — туда, куда чуть согнуты пальцы
         Vector3 forward = (middle.position - _wrist.position).normalized;
-        Vector3 across = (index.position - little.position).normalized;
+        Vector3 across = (index.position - pinky.position).normalized;
         Vector3 palm = Vector3.Cross(across, forward).normalized;
         if (Vector3.Dot(middleTip.position - middle.position, palm) < 0f) palm = -palm;
-        _modelAlign = Quaternion.Inverse(transform.rotation) * Quaternion.LookRotation(forward, palm);
+        _wristAlign = Quaternion.Inverse(_wrist.rotation) * Quaternion.LookRotation(forward, palm);
 
-        // Суставы пальцев и оси их сгибания (к ладони)
-        int count = Fingers.Length * FingerJoints.Length + ThumbJoints.Length;
+        // Рукоять лежит поперёк ладони: пальцы сгибаются к ней, большой палец — к её середине
+        Vector3 grip = _wrist.position + forward * 0.075f + palm * 0.03f;
+
+        int count = Fingers.Length * 3 + 3;
         _joints = new Transform[count];
         _jointRest = new Quaternion[count];
         _jointAxis = new Vector3[count];
         _jointAngle = new float[count];
         int n = 0;
         foreach (string finger in Fingers)
-            for (int j = 0; j < FingerJoints.Length; j++)
-                AddJoint(ref n, p + finger + FingerJoints[j], FingerCurl[j], palm);
-        for (int j = 0; j < ThumbJoints.Length; j++)
-            AddJoint(ref n, p + "Thumb" + ThumbJoints[j], ThumbCurl[j], palm);
+            for (int j = 0; j < 3; j++)
+                AddJoint(ref n, $"{side}_Hand{finger}{j + 1}", FingerCurl[j], grip, across);
+        for (int j = 0; j < 3; j++)
+            AddJoint(ref n, $"{side}_HandThumb{j + 1}", ThumbCurl[j], grip, Vector3.zero);
     }
 
-    private void AddJoint(ref int n, string jointName, float angle, Vector3 palm)
+    // Ось сгиба выбираем так, чтобы сустав поворачивался к рукояти: каждый палец — к своему
+    // месту на ней (без бокового завала), большой палец — к её середине
+    private void AddJoint(ref int n, string jointName, float angle, Vector3 grip, Vector3 handle)
     {
         Transform joint = TransformUtils.FindDeep(transform, jointName);
         if (joint == null || joint.childCount == 0) { n++; return; }
         Vector3 dir = (joint.GetChild(0).position - joint.position).normalized;
-        Vector3 axis = Vector3.Cross(dir, palm).normalized;   // поворот вокруг этой оси ведёт палец к ладони
+        Vector3 target = grip + handle * Vector3.Dot(joint.position - grip, handle);
+        Vector3 axis = Vector3.Cross(dir, target - joint.position).normalized;
         _joints[n] = joint;
         _jointRest[n] = joint.localRotation;
         _jointAxis[n] = Quaternion.Inverse(joint.rotation) * axis;
@@ -106,13 +112,13 @@ public class PlayerHand : MonoBehaviour
             targetGrip = 0.9f;
         }
 
-        // Кисть вперёд вдоль контроллера (чуть вниз), ладонь — внутрь, к ручке
+        // Кисть вперёд вдоль контроллера (чуть вниз), ладонь — внутрь, к рукояти
         Quaternion handInController = Quaternion.LookRotation(
             Quaternion.Euler(handPitch, 0f, 0f) * Vector3.forward, isLeft ? Vector3.right : Vector3.left);
-        Quaternion worldRotation = seat.rotation * rotation * handInController * Quaternion.Inverse(_modelAlign);
-        transform.rotation = worldRotation;
+        Quaternion wristRotation = seat.rotation * rotation * handInController * Quaternion.Inverse(_wristAlign);
+        _arm.rotation = wristRotation * Quaternion.Inverse(_wrist.localRotation);
         Vector3 wristTarget = seat.TransformPoint(position + rotation * wristOffset);
-        transform.position += wristTarget - _wrist.position;
+        _arm.position += wristTarget - _wrist.position;
 
         _grip = Mathf.Lerp(_grip, targetGrip, 1f - Mathf.Exp(-12f * Time.deltaTime));
         for (int i = 0; i < _joints.Length; i++)
