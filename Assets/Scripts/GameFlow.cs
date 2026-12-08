@@ -5,7 +5,7 @@ using UnityEngine.Splines;
 using UnityEngine.InputSystem;
 #endif
 
-// Ход игры: меню -> полёт по маршруту или свободный полёт (с огненными кольцами) -> затемнение -> снова меню.
+
 public class GameFlow : MonoBehaviour
 {
     [Header("Дракон")]
@@ -26,8 +26,8 @@ public class GameFlow : MonoBehaviour
 
     [Header("Время")]
     [SerializeField] private float fadeTime = 0.8f;
-    [SerializeField] private float freeFlightLength = 137f;   // как трек This Is Berk
-    [SerializeField] private float routeRampTime = 3f;      // плавный разгон со стартовой скалы
+    [SerializeField] private float freeFlightLength = 137f;   
+    [SerializeField] private float routeRampTime = 3f;     
 
     private Vector3 _startPosition;
     private Quaternion _startRotation;
@@ -36,7 +36,7 @@ public class GameFlow : MonoBehaviour
     private float _freeFlightEnd;
     private bool _routeRunning;
     private float _routeClock;     // сколько секунд идёт полёт по маршруту
-    private float _routeTime;      // где дракон на маршруте (в секундах полёта)
+    private float _routeTime;      // где дракон на маршруте 
 
     private void Awake()
     {
@@ -45,8 +45,7 @@ public class GameFlow : MonoBehaviour
         menu.RouteChosen += () => StartCoroutine(StartFlight(false));
         menu.FreeChosen += () => StartCoroutine(StartFlight(true));
         menu.QuitChosen += Quit;
-        // Маршрут ведём сами: плавный разгон в начале и ровная скорость до конца,
-        // без торможения перед финишем
+        
         route.Easing = SplineAnimate.EasingMode.None;
         route.Completed += () => StartCoroutine(EndRoute());
     }
@@ -68,7 +67,7 @@ public class GameFlow : MonoBehaviour
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) exit = true;
 #endif
         if (freeFlight.enabled && Time.time > _freeFlightEnd) exit = true;
-        // Экран начинает темнеть ещё в полёте, чтобы дракон не останавливался в конце
+       
         if (_routeRunning && route.Duration - _routeTime <= fadeTime + 0.3f) exit = true;
         if (exit) StartCoroutine(BackToMenu());
     }
@@ -115,7 +114,7 @@ public class GameFlow : MonoBehaviour
         route.ElapsedTime = _routeTime;
     }
 
-    // Запасной выход, если маршрут всё-таки закончился раньше затемнения
+    // Запасной выход
     private IEnumerator EndRoute()
     {
         if (_inFlight) yield return BackToMenu();
@@ -137,7 +136,7 @@ public class GameFlow : MonoBehaviour
         _busy = false;
     }
 
-    // Дракон снова стоит на стартовой скале, ничего не движется
+    // Дракон снова стоит на стартовой скале
     private void ResetDragon()
     {
         freeFlight.enabled = false;

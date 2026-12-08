@@ -5,8 +5,7 @@ using Futurift;
 using Futurift.DataSenders;
 using Futurift.Options;
 
-// Наклоняет капсулу FutuRift V2 по полёту дракона: подъём и разгон — наклон назад,
-// поворот — крен. Данные уходят через плагин Futurift по UDP (в эмулятор или в капсулу).
+
 public class DragonFlightMotion : MonoBehaviour
 {
     [Header("Связь с капсулой")]
@@ -16,18 +15,18 @@ public class DragonFlightMotion : MonoBehaviour
 
     [Header("Полёт")]
     [SerializeField] private FlightTracker flight;
-    [SerializeField] private SplineAnimate splineAnimate;   // в конце трассы капсула вернётся в ноль
+    [SerializeField] private SplineAnimate splineAnimate;   
 
     [Header("Сила эффекта")]
     [Range(0f, 1f)] [SerializeField] private float intensity = 0.5f;
-    [SerializeField] private float rollFromTurn = 0.4f;     // градусов крена на 1 °/с поворота
-    [SerializeField] private float pitchFromSlope = 0.5f;   // доля наклона траектории
-    [SerializeField] private float pitchFromAccel = 1.5f;   // градусов на 1 м/с² разгона
+    [SerializeField] private float rollFromTurn = 0.4f;     
+    [SerializeField] private float pitchFromSlope = 0.5f;   
+    [SerializeField] private float pitchFromAccel = 1.5f;   
 
     [Header("Плавность и пределы")]
     [SerializeField] private float smoothTime = 0.6f;
     [SerializeField] private float maxDegreesPerSecond = 8f;
-    [SerializeField] private float pitchLimit = 12f;        // у плагина свои пределы: pitch -15..21
+    [SerializeField] private float pitchLimit = 12f;        // pitch -15..21
     [SerializeField] private float rollLimit = 15f;         // roll -18..18
 
     [Header("Если на капсуле направление обратное")]
@@ -108,8 +107,7 @@ public class DragonFlightMotion : MonoBehaviour
 
         if (_controller != null && _running)
         {
-            // В плагине +Pitch = нос вниз, поэтому знак обратный.
-            // Крен (ось Z) на капсуле совпадает с нашим знаком: проверено на занятии
+           
             _controller.Pitch = invertPitch ? _pitch : -_pitch;
             _controller.Roll = invertRoll ? -_roll : _roll;
         }
@@ -120,12 +118,12 @@ public class DragonFlightMotion : MonoBehaviour
         if (_controller == null || !_running) return;
         _controller.Pitch = 0f;
         _controller.Roll = 0f;
-        Thread.Sleep(250);   // плагин отправляет данные раз в 100 мс: ждём, пока уйдёт ноль
+        Thread.Sleep(250);   
         _controller.Stop();
         _running = false;
     }
 
-    // Проверка направлений на капсуле: три точки у компонента в инспекторе во время Play
+    
     [ContextMenu("Тест: наклон назад 5° (3 сек)")]
     private void TestPitchBack()
     {
