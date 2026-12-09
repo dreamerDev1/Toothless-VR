@@ -29,6 +29,9 @@ public class FireRings : MonoBehaviour
     private bool _running;
     private AudioSource _audio;
 
+    // Пролёт через кольцо — для тактильной отдачи (DragonHaptics)
+    public event System.Action RingPassed;
+
     private void Awake()
     {
         _audio = gameObject.AddComponent<AudioSource>();
@@ -75,6 +78,7 @@ public class FireRings : MonoBehaviour
                 _audio.pitch = Random.Range(0.97f, 1.03f);
                 _audio.Play();
                 ring.Pass();
+                RingPassed?.Invoke();
                 _active.RemoveAt(i);
                 Spawn();
             }
