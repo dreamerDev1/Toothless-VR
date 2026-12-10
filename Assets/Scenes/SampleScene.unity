@@ -20760,6 +20760,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1441949093026986906, guid: 2129561fd5ef2284086f81f4eb432d8f, type: 3}
+      propertyPath: autoRunBhapticsPlayer
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -26575,16 +26579,16 @@ MonoBehaviour:
   rings: {fileID: 624163316}
   hapticsOn: 1
   strength: 1
-  slowSpeed: 10
-  fastSpeed: 46
-  windMin: 5
-  windMax: 35
+  slowSpeed: 5
+  fastSpeed: 40
+  windMin: 30
+  windMax: 75
   fullTurnRate: 40
-  turnExtra: 30
+  turnExtra: 40
   accelForFull: 6
-  accelExtra: 30
+  accelExtra: 40
   ringEventId: ringpass
-  ringPower: 80
+  ringPower: 100
 --- !u!4 &399154343
 Transform:
   m_ObjectHideFlags: 0
